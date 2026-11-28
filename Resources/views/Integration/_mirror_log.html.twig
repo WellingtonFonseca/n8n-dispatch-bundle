@@ -34,7 +34,7 @@
                         {% set statusText = ('mautic.n8ndispatch.settings.status_poll.status.' ~ row.status)|trans %}
                         <tr>
                             <td>
-                                <span class="n8ndispatch-badge n8ndispatch-alert-status n8ndispatch-badge--{{ badge[0] }}" title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ badge[1] }}" aria-hidden="true"></i><span class="n8ndispatch-alert-status__text">{{ statusText }}</span></span>
+                                <span class="mp-badge badge-icon badge-sm n8ndispatch-alert-status {{ (badge[0])|badge_color }}" title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ badge[1] }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
                             </td>
                             <td>{{ row.detail }}</td>
                             <td>{{ dateToFullConcat(row.started_at, 'UTC') }}</td>

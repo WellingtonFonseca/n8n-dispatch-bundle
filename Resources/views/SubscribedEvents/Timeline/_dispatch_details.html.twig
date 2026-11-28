@@ -47,17 +47,17 @@
 {% elseif n8n %}
     <div class="n8ndispatch-timeline">
         <div class="n8ndispatch-timeline-header">
-            <span class="n8ndispatch-badge n8ndispatch-badge--{{ n8n.status }}">
+            <span class="mp-badge {{ (n8n.status)|badge_color }}">
                 {{ ('mautic.n8ndispatch.campaign.event.status.' ~ n8n.status)|trans }}
             </span>
 
             {% if n8n.httpStatusCode is defined %}
                 {% if n8n.httpStatusCode >= 200 and n8n.httpStatusCode < 300 %}
-                <span class="n8ndispatch-badge n8ndispatch-badge--success">
+                <span class="mp-badge {{ 'success'|badge_color }}">
                     {{ 'mautic.n8ndispatch.timeline.status.success'|trans }}
                 </span>
                 {% else %}
-                <span class="n8ndispatch-badge n8ndispatch-badge--failed">
+                <span class="mp-badge {{ 'failed'|badge_color }}">
                     {{ 'mautic.n8ndispatch.timeline.status.failed'|trans }}
                 </span>
                 {% endif %}
@@ -110,7 +110,7 @@
                     {%- endif -%}
                 </div>
                 <div class="n8ndispatch-callback-row">
-                    <span class="n8ndispatch-badge n8ndispatch-badge--{{ badgeClass }}">
+                    <span class="mp-badge {{ (badgeClass)|badge_color }}">
                         {{ ('mautic.n8ndispatch.timeline.callback.outcome.' ~ callback.outcome)|trans }}
                     </span>
                 </div>
@@ -167,16 +167,16 @@
                               just 'Teste' / 'Pausado' when nothing was sent. Callback: its outcome.
                             #}
                             {% if isDispatch and entry.outcome in ['test', 'paused'] %}
-                            <span class="n8ndispatch-badge n8ndispatch-badge--{{ entry.outcome }}">
+                            <span class="mp-badge {{ (entry.outcome)|badge_color }}">
                                 {{ ('mautic.n8ndispatch.campaign.event.status.' ~ entry.outcome)|trans }}
                             </span>
                             {% else %}
                             {% if isDispatch %}
-                            <span class="n8ndispatch-badge n8ndispatch-badge--production" style="margin-bottom: 4px;">
+                            <span class="mp-badge {{ 'production'|badge_color }}" style="margin-bottom: 4px;">
                                 {{ 'mautic.n8ndispatch.campaign.event.status.production'|trans }}
                             </span><br/>
                             {% endif %}
-                            <span class="n8ndispatch-badge n8ndispatch-badge--{{ badgeKey }}">
+                            <span class="mp-badge {{ (badgeKey)|badge_color }}">
                                 {{ (isDispatch ? 'mautic.n8ndispatch.timeline.status.' ~ (entry.outcome == 'success' ? 'success' : 'failed') : 'mautic.n8ndispatch.timeline.callback.outcome.' ~ entry.outcome)|trans }}
                             </span>
                             {% endif %}

@@ -98,7 +98,7 @@ class MauticEmailOutcome
     }
 
     /**
-     * The badge of the plugin's own family (n8ndispatch-badge--<this>) that draws a state, in the table and on the card.
+     * The meaning of a state for the badge color (`|badge_color`, Service/BadgeColor.php) that draws it, in the table and on the card.
      */
     public static function badgeOf(string $state): string
     {

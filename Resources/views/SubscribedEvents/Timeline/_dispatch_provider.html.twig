@@ -14,12 +14,12 @@
 {% set outcome = n8n.outcome is defined ? n8n.outcome : null %}
 <div class="n8ndispatch-timeline n8ndispatch-timeline--provider">
     <div class="n8ndispatch-timeline-header">
-        <span class="n8ndispatch-badge n8ndispatch-badge--{{ n8n.status }}">
+        <span class="mp-badge {{ (n8n.status)|badge_color }}">
             {{ ('mautic.n8ndispatch.campaign.event.status.' ~ n8n.status)|trans }}
         </span>
         {% if outcome %}
             {% set result = outcome == 'sent' ? 'success' : 'failed' %}
-            <span class="n8ndispatch-badge n8ndispatch-badge--{{ result }}">
+            <span class="mp-badge {{ (result)|badge_color }}">
                 {{ ('mautic.n8ndispatch.timeline.status.' ~ result)|trans }}
             </span>
         {% endif %}

@@ -39,9 +39,9 @@
        data-event="{{ event['type'] }}"
        data-event-id="{{ event['id'] }}">
 {% endif %}
-    <span class="n8ndispatch-status-badge n8ndispatch-status-badge--{{ status }}" title="{{ statusLabelKey|trans }}">
+    <span class="mp-badge badge-icon badge-md n8ndispatch-canvas-badge {{ status|badge_color }}" title="{{ statusLabelKey|trans }}">
         <i class="{{ statusIcon }}"></i>
-        <span class="n8ndispatch-status-badge__label">{{ statusLabelKey|trans }}</span>
+        <span class="badge-text">{{ statusLabelKey|trans }}</span>
     </span>
     <div class="campaign-event-type">
         <div class="campaign-event-content d-flex fw-nowrap ai-center gap-sm">

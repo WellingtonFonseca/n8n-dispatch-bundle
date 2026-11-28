@@ -185,24 +185,24 @@
                             #}
                             {# An Email sent through Mautic's own mailer: the state Mautic reports (Stat, clicks, Do Not Contact), not n8n's callback. #}
                             {% if item.mauticState is not null %}
-                                <span class="n8ndispatch-badge n8ndispatch-badge--{{ n8ndispatch_mautic_badge(item.mauticState) }}">
+                                <span class="mp-badge {{ (n8ndispatch_mautic_badge(item.mauticState))|badge_color }}">
                                     {{ ('mautic.n8ndispatch.timeline.mautic.state.' ~ item.mauticState)|trans }}
                                 </span>
                             {# An HSM handed to another plugin: our part ends at its answer, taken (Sucesso) or refused (Falhou). #}
                             {% elseif item.providerState is not null %}
-                                <span class="n8ndispatch-badge n8ndispatch-badge--{{ item.providerState == 'sent' ? 'success' : 'failed' }}">
+                                <span class="mp-badge {{ (item.providerState == 'sent' ? 'success' : 'failed')|badge_color }}">
                                     {{ ('mautic.n8ndispatch.timeline.status.' ~ (item.providerState == 'sent' ? 'success' : 'failed'))|trans }}
                                 </span>
                             {% else %}
                             {% for callback in callbacks %}
                                 {% set badgeClass = {'success': 'success', 'error': 'failed', 'pending': 'pending'}[callback.outcome] %}
-                                <span class="n8ndispatch-badge n8ndispatch-badge--{{ badgeClass }}"{% if callback.message %} title="{{ callback.message }}"{% endif %}>
+                                <span class="mp-badge {{ (badgeClass)|badge_color }}"{% if callback.message %} title="{{ callback.message }}"{% endif %}>
                                     {{ ('mautic.n8ndispatch.timeline.callback.outcome.' ~ callback.outcome)|trans }}
                                 </span>
                             {% else %}
                                 {# No callback: either nothing to ask about, or the call itself was refused. #}
                                 {% if item.failed %}
-                                    <span class="n8ndispatch-badge n8ndispatch-badge--failed">{{ 'mautic.n8ndispatch.timeline.status.failed'|trans }}</span>
+                                    <span class="mp-badge {{ 'failed'|badge_color }}">{{ 'mautic.n8ndispatch.timeline.status.failed'|trans }}</span>
                                 {% else %}
                                     -
                                 {% endif %}
@@ -212,7 +212,7 @@
                         <td>
                             {# The mode the step was in when it was dispatched (same badge as the campaign builder and the card; the step may have changed since): only 'production' can be resent. #}
                             {% if item.stepStatus %}
-                                <span class="n8ndispatch-badge n8ndispatch-badge--{{ item.stepStatus }}">
+                                <span class="mp-badge {{ (item.stepStatus)|badge_color }}">
                                     {{ ('mautic.n8ndispatch.campaign.event.status.' ~ item.stepStatus)|trans }}
                                 </span>
                             {% else %}

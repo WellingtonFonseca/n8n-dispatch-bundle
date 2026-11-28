@@ -144,7 +144,7 @@
         </span>
         {% if (lead and not cancelled and securityHasEntityAccess('lead:leads:editown', 'lead:leads:editother', lead.getPermissionUser())) %}
         {#
-          The actions are our own flat badges (.n8ndispatch-badge: icon +
+          The actions are our own flat badges (.mp-badge: icon +
           label, no hover animation), as real <button> elements. The hooks
           core's own campaign.js selects by stay on them: .btn-reschedule,
           the save button's id (shown and hidden by that script) and the
@@ -165,18 +165,18 @@
           call once the user confirms.
         #}
         <span class="n8ndispatch-timeline-actions" role="group" aria-label="{{ 'mautic.n8ndispatch.timeline.actions.label'|trans }}">
-            <button type="button" class="n8ndispatch-badge n8ndispatch-badge--success n8ndispatch-badge--soft n8ndispatch-timeline-action"
+            <button type="button" class="mp-badge badge-green badge-soft n8ndispatch-timeline-action"
                     id="timeline-campaign-event-save-{{ item.event_id }}" style="display:none"
                     onmousedown="return false;"
                     onclick="Mautic.saveScheduledCampaignEvent({{ item.event_id }}, {{ lead.getId() }})">
                 <i class="ri-save-line" aria-hidden="true"></i>{{ 'mautic.n8ndispatch.timeline.action.save'|trans }}
             </button>
-            <button type="button" class="n8ndispatch-badge n8ndispatch-badge--info n8ndispatch-badge--soft n8ndispatch-timeline-action btn-reschedule"
+            <button type="button" class="mp-badge badge-blue badge-soft n8ndispatch-timeline-action btn-reschedule"
                     id="timeline-campaign-event-reschedule-{{ item.event_id }}"
                     onclick="Mautic.updateScheduledCampaignEvent({{ item.event_id }}, {{ lead.getId() }})">
                 <i class="ri-time-line" aria-hidden="true"></i>{{ 'mautic.n8ndispatch.timeline.action.reschedule'|trans }}
             </button>
-            <button type="button" class="n8ndispatch-badge n8ndispatch-badge--danger n8ndispatch-badge--soft n8ndispatch-timeline-action"
+            <button type="button" class="mp-badge badge-red badge-soft n8ndispatch-timeline-action"
                     id="timeline-campaign-event-cancel-{{ item.event_id }}"
                     {{ cancelled ? 'disabled' : '' }}
                     data-event-id="{{ item.event_id }}"

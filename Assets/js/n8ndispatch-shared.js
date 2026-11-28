@@ -111,9 +111,9 @@
     }
 
     // Pulsing yellow dot appended to the "Variables N8N" tab's header while some variables are unmapped; the
-    // animation lives in Assets/css/n8ndispatch.css (.n8ndispatch-tab-dot).
+    // animation is badge-ping (Assets/css/badges.css).
     function buildTabDotHtml() {
-        return '<span class="n8ndispatch-tab-dot" aria-hidden="true"></span>';
+        return '<span class="n8ndispatch-tab-dot badge-ping" aria-hidden="true"></span>';
     }
 
     // A yellow alert with the given id and an already-translated text, escaped, nothing else in it.

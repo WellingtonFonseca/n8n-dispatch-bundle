@@ -8,8 +8,8 @@
     <div class="n8ndispatch-modal-head">
         <h1 class="page-header-title n8ndispatch-modal-name">{{ entity.name }}</h1>
         {% set statusText = (entity.isPublished ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
-        <span class="n8ndispatch-badge n8ndispatch-template-status n8ndispatch-badge--{{ entity.isPublished ? 'production' : 'failed' }}"
-              title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="n8ndispatch-template-status__text">{{ statusText }}</span></span>
+        <span class="mp-badge badge-icon badge-lg n8ndispatch-template-status {{ (entity.isPublished ? 'production' : 'failed')|badge_color }}"
+              title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ entity.isPublished ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
     </div>
     <ul class="nav nav-tabs nav-tabs-contained">
         <li class="active"><a href="#hsm-details-template" role="tab" data-toggle="tab">{{ 'mautic.n8ndispatch.hsmtemplate.tab.template.label'|trans }}</a></li>

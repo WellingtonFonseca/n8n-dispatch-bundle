@@ -1,0 +1,158 @@
+/*
+ * The badge system: ONE base (mp-badge), colors by NAME (badge-{color}, never by meaning), shape (badge-icon + badge-sm|md|lg), the word of an icon badge
+ * (badge-text) and the two motions (badge-pulse, badge-ping). Loaded on every admin page by BadgeAssetsSubscriber. The meaning -> color map is
+ * Service/BadgeColor.php (Twig filter |badge_color) and Assets/js/badge-color.js: the data values (test, production, paused...) do not change.
+ * Each plugin keeps its own copy of this file (plugins work alone); scripts/check-badges.py compares the copies.
+ * Spin is core's `ri-spin` only.
+ */
+:root {
+    --badge-green: #43a047;
+    --badge-red: #e53935;
+    --badge-orange: #fb8c00;
+    --badge-blue: #1e88e5;
+    --badge-purple: #7e57c2;
+    --badge-teal: #00897b;
+    --badge-gray: #787878;
+    --badge-cool-gray: #546e7a;
+    --badge-empty: #bdbdbd;
+    --badge-motion: 200ms;
+}
+/* the motion is off when the user asks for less (core's setting and the system's one) */
+:root[reduce-motion="true"] { --badge-motion: 0ms; }
+@media (prefers-reduced-motion: reduce) { :root { --badge-motion: 0ms; } }
+
+.mp-badge {
+    --badge-c: var(--badge-gray);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 11px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: normal;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+.badge-green { --badge-c: var(--badge-green); background-color: var(--badge-green); }
+.badge-red { --badge-c: var(--badge-red); background-color: var(--badge-red); }
+.badge-orange { --badge-c: var(--badge-orange); background-color: var(--badge-orange); }
+.badge-blue { --badge-c: var(--badge-blue); background-color: var(--badge-blue); }
+.badge-purple { --badge-c: var(--badge-purple); background-color: var(--badge-purple); }
+.badge-teal { --badge-c: var(--badge-teal); background-color: var(--badge-teal); }
+.badge-gray { --badge-c: var(--badge-gray); background-color: var(--badge-gray); }
+.badge-cool-gray { --badge-c: var(--badge-cool-gray); background-color: var(--badge-cool-gray); }
+
+/* soft: the translucent extra of the color (the contact count of the segment list) */
+.mp-badge.badge-soft {
+    background-color: color-mix(in srgb, var(--badge-c) 16%, transparent);
+    color: var(--badge-c);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge-c) 45%, transparent);
+}
+.mp-badge.badge-soft.badge-gray {
+    color: var(--text-secondary, #6f6f6f);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge-c) 40%, transparent);
+}
+/* state, not a color: a counter at zero */
+.mp-badge.badge-empty { background-color: var(--badge-empty); color: #fff; }
+
+/* the icon badge: a circle that opens on hover and shows its word. ONE animation for every badge, same speed (--badge-motion): the word grows to its own
+   width (`width: auto` is animated: interpolate-size), so it always stops exactly at the end of the text. No script.
+   Direction: right (default) = the badge grows to the right and shows the word; badge-left = it grows to the left (the icon stays, the word comes out on its left). */
+.mp-badge.badge-sm { --badge-size: 22px; --badge-pad: 10px; }
+.mp-badge.badge-md { --badge-size: 29px; --badge-pad: 12px; --badge-glyph: 21px; font-size: 14px; }
+.mp-badge.badge-lg { --badge-size: 40px; --badge-pad: 14px; font-size: 14px; }
+.mp-badge.badge-icon {
+    interpolate-size: allow-keywords;
+    position: relative;
+    z-index: 2;
+    flex: none;
+    box-sizing: border-box;
+    height: var(--badge-size);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    justify-content: flex-start;
+    overflow: hidden;
+    border-radius: calc(var(--badge-size) / 2);
+    text-decoration: none;
+    transition: box-shadow var(--badge-motion) ease;
+}
+.mp-badge.badge-icon:hover {
+    z-index: 3;
+    box-shadow: rgba(0, 0, 0, .2) 0 1px 4px 0;
+    color: #fff;
+    text-decoration: none;
+}
+.mp-badge.badge-icon > i {
+    flex: 0 0 var(--badge-size);
+    width: var(--badge-size);
+    height: var(--badge-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--badge-glyph, inherit);
+    pointer-events: none;
+}
+.mp-badge.badge-icon .badge-text {
+    display: block;
+    box-sizing: content-box;
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: width var(--badge-motion) ease, padding var(--badge-motion) ease, opacity calc(var(--badge-motion) * .75) ease calc(var(--badge-motion) * .25);
+}
+.mp-badge.badge-icon:hover .badge-text,
+.mp-badge.badge-icon.badge-open .badge-text {
+    width: auto;
+    padding: 0 var(--badge-pad) 0 0;
+    opacity: 1;
+}
+/* open for good (a title, not a button): no hover needed */
+.mp-badge.badge-icon.badge-open:hover { box-shadow: none; }
+
+/* badge-left: the circle stays where it is and the word comes out to its left */
+.mp-badge.badge-icon.badge-left {
+    width: var(--badge-size);
+    overflow: visible;
+    background-color: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    transition: filter var(--badge-motion) ease;
+}
+.mp-badge.badge-icon.badge-left:hover { box-shadow: none; filter: drop-shadow(rgba(0, 0, 0, .25) 0 1px 3px); }
+.mp-badge.badge-icon.badge-left > i { position: relative; z-index: 1; background-color: var(--badge-c); border-radius: 50%; }
+.mp-badge.badge-icon.badge-left .badge-text {
+    position: absolute;
+    top: 0;
+    right: calc(var(--badge-size) / 2);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    background-color: var(--badge-c);
+    border-radius: calc(var(--badge-size) / 2) 0 0 calc(var(--badge-size) / 2);
+}
+.mp-badge.badge-icon.badge-left:hover .badge-text,
+.mp-badge.badge-icon.badge-left.badge-open .badge-text { padding: 0 calc(var(--badge-size) / 2) 0 var(--badge-pad); }
+
+/* animation true/false: an icon badge is animated by default (the opening above). `badge-anim-off` = false: it opens and closes at once, no transition.
+   A badge with its own animation (the node buttons of the campaign builder, moved by `width` in campaign-node-button-badges.js) is not an mp-badge: it keeps its file. */
+.mp-badge.badge-anim-off,
+.mp-badge.badge-anim-off .badge-text { transition: none; }
+
+/* motion: pulse = opacity (also runs with reduced motion on purpose: it only fades, it says "working"); ping = a ring */
+@keyframes badge-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes badge-ping {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--badge-c, currentColor) 55%, transparent); }
+    100% { box-shadow: 0 0 0 8px transparent; }
+}
+.badge-pulse { animation: badge-pulse 1.2s ease-in-out infinite; }
+.badge-ping { animation: badge-ping 1.4s ease-out infinite; }
+:root[reduce-motion="true"] .badge-ping { animation: badge-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .badge-ping { animation: badge-pulse 1.2s ease-in-out infinite; } }

@@ -104,10 +104,10 @@
                         </td>
                         <td class="col-template-status">
                             {% set statusText = (item.isPublished() ? 'mautic.core.form.active' : 'mautic.core.form.inactive')|trans %}
-                            <span class="n8ndispatch-badge n8ndispatch-template-status n8ndispatch-badge--{{ item.isPublished() ? 'production' : 'failed' }}"
+                            <span class="mp-badge badge-icon badge-sm n8ndispatch-template-status {{ (item.isPublished() ? 'production' : 'failed')|badge_color }}"
                                   data-state="{{ item.isPublished() ? 'published' : 'unpublished' }}"
                                   data-text-published="{{ 'mautic.core.form.active'|trans }}" data-text-unpublished="{{ 'mautic.core.form.inactive'|trans }}"
-                                  title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="n8ndispatch-template-status__text">{{ statusText }}</span></span>
+                                  title="{{ statusText }}" aria-label="{{ statusText }}"><i class="{{ item.isPublished() ? 'ri-play-fill' : 'ri-stop-fill' }}" aria-hidden="true"></i><span class="badge-text">{{ statusText }}</span></span>
                         </td>
                         <td>
                             <div>

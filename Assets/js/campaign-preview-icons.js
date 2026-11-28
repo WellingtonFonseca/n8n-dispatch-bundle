@@ -70,9 +70,9 @@
         var def = STATUSES[status] || STATUSES.test;
 
         $node.prepend(
-            '<span class="n8ndispatch-status-badge n8ndispatch-status-badge--' + (STATUSES[status] ? status : 'test') + '" title="' + labelFor(status) + '">'
+            '<span class="mp-badge badge-icon badge-md n8ndispatch-canvas-badge ' + window.mpBadgeClass(STATUSES[status] ? status : 'test') + '" title="' + labelFor(status) + '">'
             + '<i class="' + def.icon + '"></i>'
-            + '<span class="n8ndispatch-status-badge__label">' + labelFor(status) + '</span>'
+            + '<span class="badge-text">' + labelFor(status) + '</span>'
             + '</span>'
         );
     }
@@ -107,7 +107,7 @@
             mQuery.each(response.statuses || {}, function (id, status) {
                 var $node = mQuery('#CampaignEvent_' + id);
 
-                if ($node.length && 0 === $node.children('.n8ndispatch-status-badge').length) {
+                if ($node.length && 0 === $node.children('.n8ndispatch-canvas-badge').length) {
                     addBadge($node, status);
                 }
             });
@@ -130,7 +130,7 @@
                 $i.attr('class', icon);
             }
 
-            if (0 === mQuery(this).children('.n8ndispatch-status-badge').length) {
+            if (0 === mQuery(this).children('.n8ndispatch-canvas-badge').length) {
                 $needBadge = $needBadge.add(this);
             }
         });

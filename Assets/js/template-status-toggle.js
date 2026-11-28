@@ -24,9 +24,9 @@
      */
     function paintBadge(badge, state) {
         if (badge.getAttribute('data-state') === state) { return; }
-        var modifier = state === 'busy' ? 'pending' : (state === 'unpublished' ? 'failed' : 'production');
-        var doc = badge.ownerDocument, icon = doc.createElement('i');
-        badge.className = 'n8ndispatch-badge n8ndispatch-template-status n8ndispatch-badge--' + modifier;
+        var color = window.mpBadgeClass(state === 'busy' ? 'pending' : (state === 'unpublished' ? 'failed' : 'production'));
+        var size = badge.className.indexOf('badge-lg') > -1 ? 'badge-lg' : 'badge-sm', doc = badge.ownerDocument, icon = doc.createElement('i');
+        badge.className = 'mp-badge badge-icon ' + size + ' n8ndispatch-template-status ' + color;
         badge.textContent = '';
         icon.setAttribute('aria-hidden', 'true');
         if (state === 'busy') {
@@ -35,7 +35,7 @@
         } else {
             var text = badge.getAttribute('data-text-' + state), word = doc.createElement('span');
             icon.className = state === 'unpublished' ? 'ri-stop-fill' : 'ri-play-fill';
-            word.className = 'n8ndispatch-template-status__text';
+            word.className = 'badge-text';
             word.textContent = text;
             badge.appendChild(icon);
             badge.appendChild(word);

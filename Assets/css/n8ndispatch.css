@@ -1,135 +1,11 @@
-/*
- * Status badge for the "Send via n8n (Email)" campaign action card,
- * rendered by Resources/views/Event/_email_send.html.twig. Positioned
- * top-left (mirroring .campaign-event-buttons' top-right position in
- * Mautic core's campaign.css) so it never overlaps the hover-only
- * clone/edit/delete buttons in the top-right corner.
- */
-.n8ndispatch-status-badge {
+/* Status badge of the "Send via n8n (Email)" campaign action card (Event/_email_send.html.twig, campaign-preview-icons.js): an mp-badge icon badge
+   (badges.css), pinned top-left so it never overlaps the hover-only buttons in the top-right corner. */
+.n8ndispatch-canvas-badge {
     position: absolute;
     top: -10px;
     left: -10px;
     z-index: 1011;
-    height: 22px;
-    max-width: 22px;
-    border-radius: 15px;
-    display: flex;
-    align-items: center;
-    color: #fff;
-    font-size: 12px;
-    box-shadow: rgba(0, 0, 0, 0.2) 0px 1px 4px 0px;
-    overflow: hidden;
-    white-space: nowrap;
-    transition: max-width 0.2s ease;
-}
-
-.n8ndispatch-status-badge:hover {
-    max-width: 160px;
-}
-
-.n8ndispatch-status-badge i {
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* On hover the icon stays where the pointer is and the word opens to its right (the word of the twin badges: 13px, uppercase). */
-.n8ndispatch-status-badge__label {
-    padding: 0 10px;
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    opacity: 0;
-    transition: opacity 0.15s ease 0.05s;
-}
-
-.n8ndispatch-status-badge:hover .n8ndispatch-status-badge__label {
-    opacity: 1;
-}
-
-.n8ndispatch-status-badge--test {
-    background-color: #7e57c2;
-}
-
-.n8ndispatch-status-badge--production {
-    background-color: #43a047;
-}
-
-.n8ndispatch-status-badge--paused {
-    background-color: #fb8c00;
-}
-
-/*
- * Timeline card for the "Send via n8n (Email)" campaign action, rendered
- * by Resources/views/SubscribedEvents/Timeline/_email_send.html.twig on
- * the contact's Timeline. Reuses the same test/production color coding as
- * the canvas badge above, in a flat pill instead of the hover-expanding
- * circle (there's no hover affordance to protect here).
- */
-.n8ndispatch-badge {
-    /* MauticPatchesBundle has a twin for the Mautic lists, .patches-badge (AbstractListStatusSubscriber::BADGE_STYLE): keep the two in step. */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 2px 10px;
-    border-radius: 11px;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-}
-
-.n8ndispatch-badge--test {
-    background-color: #7e57c2;
-}
-
-.n8ndispatch-badge--production {
-    background-color: #43a047;
-}
-
-.n8ndispatch-badge--paused {
-    background-color: #fb8c00;
-}
-
-/* Twin of .patches-badge--info / --neutral and of their --soft extra (translucent): not used by an n8n screen yet, here so the two families stay equal. */
-.n8ndispatch-badge--info {
-    background-color: #1e88e5;
-}
-
-.n8ndispatch-badge--neutral {
-    background-color: #787878;
-}
-
-.n8ndispatch-badge--info.n8ndispatch-badge--soft {
-    background-color: rgba(30, 136, 229, 0.16);
-    color: #1e88e5;
-    box-shadow: inset 0 0 0 1px rgba(30, 136, 229, 0.45);
-}
-
-.n8ndispatch-badge--success.n8ndispatch-badge--soft {
-    background-color: rgba(67, 160, 71, 0.16);
-    color: #2e7d32;
-    box-shadow: inset 0 0 0 1px rgba(67, 160, 71, 0.45);
-}
-
-.n8ndispatch-badge--danger.n8ndispatch-badge--soft {
-    background-color: rgba(229, 57, 53, 0.16);
-    color: #e53935;
-    box-shadow: inset 0 0 0 1px rgba(229, 57, 53, 0.45);
-}
-
-.n8ndispatch-badge--neutral.n8ndispatch-badge--soft {
-    background-color: rgba(120, 120, 120, 0.16);
-    color: var(--text-secondary, #6f6f6f);
-    box-shadow: inset 0 0 0 1px rgba(120, 120, 120, 0.4);
+    box-shadow: rgba(0, 0, 0, 0.2) 0 1px 4px 0;
 }
 
 .n8ndispatch-timeline-header {
@@ -137,23 +13,6 @@
     align-items: center;
     gap: 20px;
     flex-wrap: wrap;
-}
-
-/* Dispatch outcome, read off the nested statusCode n8n/Mirror actually
-   returned in the response body (metadata.n8ndispatch.response.statusCode)
-   — only rendered when that field exists, i.e. only for a 'production'
-   dispatch that got a parseable response back. White text already comes
-   from the shared .n8ndispatch-badge base class above. */
-.n8ndispatch-badge--success {
-    background-color: #43a047;
-}
-
-.n8ndispatch-badge--failed {
-    background-color: #e53935;
-}
-
-.n8ndispatch-badge--pending {
-    background-color: #fb8c00;
 }
 
 /* Callback block of the Timeline card: one .n8ndispatch-callback per
@@ -300,7 +159,7 @@
 }
 
 /*
- * The row actions are .n8ndispatch-badge on a <button>: drop the native
+ * The row actions are .mp-badge on a <button>: drop the native
  * button look, keep the flat pill. .disabled is what core's campaign.js
  * sets on the reschedule button while its date input is open.
  */
@@ -372,12 +231,13 @@
 }
 
 /*
- * Pulsing yellow dot on the Email edit page's "Variables N8N" tab header while some of the template's variables
- * are not mapped yet (added by Assets/js/email-tab-variables.js), pinned to the tab's top-right corner (Bootstrap's
- * .nav > li > a is already position: relative). Lives in this file only because it is the one stylesheet the
- * plugin already injects on every page.
+ * Yellow dot on the Email edit page's "Variables N8N" tab header while some of the template's variables are not mapped yet (added by
+ * Assets/js/email-tab-variables.js), pinned to the tab's top-right corner (Bootstrap's .nav > li > a is already position: relative).
+ * The ring is badge-ping (badges.css; a pulse under reduced motion). Lives in this file only because it is the one stylesheet the plugin
+ * already injects on every page.
  */
 .n8ndispatch-tab-dot {
+    --badge-c: #FDB933;
     position: absolute;
     top: 6px;
     right: 6px;
@@ -385,35 +245,6 @@
     height: 8px;
     border-radius: 50%;
     background: #FDB933;
-    animation: n8ndispatch-tab-dot-pulse 1.6s infinite;
-}
-
-@keyframes n8ndispatch-tab-dot-pulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(253, 185, 51, 0.7);
-    }
-    70% {
-        box-shadow: 0 0 0 8px rgba(253, 185, 51, 0);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(253, 185, 51, 0);
-    }
-}
-
-/* "Reduce motion" (e.g. Windows with animations off): no expanding ring, just a slow fade, so it still reads as alive. */
-@media (prefers-reduced-motion: reduce) {
-    .n8ndispatch-tab-dot {
-        animation: n8ndispatch-tab-dot-fade 2s ease-in-out infinite;
-    }
-}
-
-@keyframes n8ndispatch-tab-dot-fade {
-    0%, 100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.35;
-    }
 }
 
 /* Result of the "Check now" button on the plugin's settings screen
@@ -479,15 +310,6 @@ textarea.n8ndispatch-json-block {
     margin: 20px 0 6px;
 }
 
-/* Whether an SMS / HSM template is available for use (details modal): green when active, a neutral gray when not. Gray, not red: an inactive template is not an error. */
-.n8ndispatch-badge--active {
-    background-color: #43a047;
-}
-
-.n8ndispatch-badge--inactive {
-    background-color: #757575;
-}
-
 .n8ndispatch-template-state {
     margin-bottom: 12px;
 }
@@ -504,84 +326,10 @@ textarea.n8ndispatch-json-block {
     float: none;
 }
 
-.n8ndispatch-modal-head .n8ndispatch-template-status {
-    position: relative;
-    z-index: 2;
-    flex: none;
-    height: 40px;
-    max-width: 40px;
-    border-radius: 20px;
-    font-size: 14px;
-}
-
-.n8ndispatch-modal-head .n8ndispatch-template-status:hover {
-    z-index: 3;
-    max-width: 140px;
-}
-
-.n8ndispatch-modal-head .n8ndispatch-template-status > i {
-    flex: 0 0 40px;
-    width: 40px;
-    height: 40px;
-}
-
-.n8ndispatch-modal-head .n8ndispatch-template-status__text {
-    padding: 0 14px 0 0;
-}
-
-/* Status of the SMS / HSM template lists (Assets/js/template-status-toggle.js): a column of its own right after the menu column, with the Timeline
-   badge as a 22px circle holding an icon (play on green, stop on red); on hover it opens to the right and shows the word, as the status badge of
-   the campaign card, pushing the next cell (it is in the flow of the cell). Core's toggle icon is hidden, and the first menu item is red / green
-   on hover like the status it leads to. Duplicated on purpose in MauticPatchesBundle (list-status icon badge of its own lists).
-   The Status column of the alert log (Resources/views/Integration/_alert_log.html.twig) uses the same badge as .n8ndispatch-alert-status: a check on green
-   (sent) or a cross on red (not sent). */
+/* the Status column cells never wrap (see wiki/ui-badge-n8n.md) */
 #smsTemplateTable td,
 #hsmTemplateTable td {
     white-space: nowrap; /* the cells never wrap: an open badge widens its column and the table scrolls, no row changes height under the pointer */
-}
-
-.n8ndispatch-template-status,
-.n8ndispatch-alert-status {
-    display: inline-flex;
-    vertical-align: middle;
-    box-sizing: border-box;
-    height: 22px;
-    min-width: 0;
-    max-width: 22px;
-    margin: 0;
-    padding: 0;
-    gap: 0;
-    justify-content: flex-start;
-    overflow: hidden;
-    transition: max-width 0.2s ease, box-shadow 0.2s ease;
-}
-
-.n8ndispatch-template-status:hover,
-.n8ndispatch-alert-status:hover {
-    max-width: 140px;
-    box-shadow: rgba(0, 0, 0, 0.2) 0 1px 4px 0;
-}
-
-.n8ndispatch-template-status > i,
-.n8ndispatch-alert-status > i {
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.n8ndispatch-template-status__text,
-.n8ndispatch-alert-status__text {
-    padding: 0 10px 0 0;
-    opacity: 0;
-    transition: opacity 0.15s ease 0.05s;
-}
-
-.n8ndispatch-template-status:hover .n8ndispatch-template-status__text,
-.n8ndispatch-alert-status__text {
-    opacity: 1;
 }
 
 #hsmTemplateTable i[class*="-publish-icon"],
@@ -864,14 +612,3 @@ a[data-n8n-status-action]:hover * {
     color: var(--n8ndispatch-wa-link);
 }
 
-/* The refresh icon of the HSM template select (Assets/js/campaign-hsm-dispatch.js) turns while the list loads. */
-@keyframes n8ndispatch-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.n8ndispatch-spin {
-    display: inline-block;
-    animation: n8ndispatch-spin 0.8s linear infinite;
-}

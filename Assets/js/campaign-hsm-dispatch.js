@@ -703,12 +703,12 @@
         var started = Date.now();
 
         // The refresh icon spins while the list loads, for at least 600 ms (a list from the cache answers faster than the eye).
-        $icon.addClass('n8ndispatch-spin');
+        $icon.addClass('ri-spin');
 
         var stopSpin = function () {
             window.setTimeout(function () {
                 if (ticket === loadCounter) {
-                    $icon.removeClass('n8ndispatch-spin');
+                    $icon.removeClass('ri-spin');
                 }
             }, Math.max(0, 600 - (Date.now() - started)));
         };

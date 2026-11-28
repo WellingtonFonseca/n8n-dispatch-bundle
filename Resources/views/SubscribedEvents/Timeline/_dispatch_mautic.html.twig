@@ -15,10 +15,10 @@
 {% set badgeClass = n8ndispatch_mautic_badge(mautic.state) %}
 <div class="n8ndispatch-timeline n8ndispatch-timeline--mautic">
     <div class="n8ndispatch-timeline-header">
-        <span class="n8ndispatch-badge n8ndispatch-badge--{{ n8n.status }}">
+        <span class="mp-badge {{ (n8n.status)|badge_color }}">
             {{ ('mautic.n8ndispatch.campaign.event.status.' ~ n8n.status)|trans }}
         </span>
-        <span class="n8ndispatch-badge n8ndispatch-badge--{{ badgeClass }}">
+        <span class="mp-badge {{ (badgeClass)|badge_color }}">
             {{ ('mautic.n8ndispatch.timeline.mautic.state.' ~ mautic.state)|trans }}
         </span>
     </div>
@@ -89,7 +89,7 @@
                     <td>{{ mautic.attempts|length - loop.index0 }}</td>
                     <td>{{ n8ndispatch_date(attempt.sentAt) }}</td>
                     <td>
-                        <span class="n8ndispatch-badge n8ndispatch-badge--{{ attempt.failed ? 'failed' : 'success' }}">
+                        <span class="mp-badge {{ (attempt.failed ? 'failed' : 'success')|badge_color }}">
                             {{ ('mautic.n8ndispatch.timeline.status.' ~ (attempt.failed ? 'failed' : 'success'))|trans }}
                         </span>
                     </td>
