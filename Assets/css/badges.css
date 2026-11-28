@@ -17,9 +17,6 @@
     --badge-empty: #bdbdbd;
     --badge-motion: 50ms;
 }
-/* the motion is off when the user asks for less (core's setting and the system's one) */
-:root[reduce-motion="true"] { --badge-motion: 0ms; }
-@media (prefers-reduced-motion: reduce) { :root { --badge-motion: 0ms; } }
 
 .mp-badge {
     --badge-c: var(--badge-gray);
