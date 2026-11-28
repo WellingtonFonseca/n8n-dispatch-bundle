@@ -110,7 +110,7 @@ test('the tab dot is a decorative element styled by n8ndispatch-tab-dot', () => 
 
     const html = shared.buildTabDotHtml();
 
-    assert.match(html, /^<span class="n8ndispatch-tab-dot"/);
+    assert.match(html, /^<span class="n8ndispatch-tab-dot badge-ping"/);
     assert.match(html, /aria-hidden="true"/);
 });
 
