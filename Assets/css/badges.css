@@ -15,7 +15,7 @@
     --badge-gray: #787878;
     --badge-cool-gray: #546e7a;
     --badge-empty: #bdbdbd;
-    --badge-motion: 100ms;
+    --badge-motion: 200ms;
 }
 /* the motion is off when the user asks for less (core's setting and the system's one) */
 :root[reduce-motion="true"] { --badge-motion: 0ms; }
