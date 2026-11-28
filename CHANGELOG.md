@@ -4,6 +4,8 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-11-28 · v0.17.1
 <!-- v0.17.2 -->
+- Selos de status: todas as telas do plugin (Disparos, Timeline, listas de templates, logs, cartões do canvas) usam o mesmo selo, com as cores de antes
+- Selos de status: o selo de tradução agora é azul
 - Plugins > n8n Dispatch > Sobre: o nome do plugin agora mostra a versão, no formato "N8N Dispatch • versão"
 
 ## 2026-11-26
