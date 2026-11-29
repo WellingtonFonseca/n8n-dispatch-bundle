@@ -1,5 +1,5 @@
 titulo: n8n Dispatch: guia do plugin
 marca: n8n Dispatch
 submarca: Plugin do Mautic · pt-BR
-subtitulo: Plugin n8n Dispatch do Mautic · 28/11/2026
+subtitulo: https://github.com/WellingtonFonseca/n8n-dispatch-bundle
 rodape: Fonte: plugin n8n-dispatch-bundle-5 (wiki/ e Config/config.php). Os exemplos, ids, nomes e credenciais são fictícios.

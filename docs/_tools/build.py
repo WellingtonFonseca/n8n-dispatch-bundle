@@ -181,8 +181,8 @@ def main():
                 root = Path(__file__).resolve().parents[2]
                 icon = base64.b64encode((root / 'Assets/img/icon.png').read_bytes()).decode()
                 version = re.search(r"'version'\s*=>\s*'([^']+)'", (root / 'Config/config.php').read_text(encoding='utf8')).group(1)
-                main_html.append('<div class="content">\n<header>\n  <img class="logo" src="data:image/png;base64,%s" alt="">\n  <div>\n    <h1>%s</h1>\n    <div class="version">Versão %s</div>\n    <div class="date">%s</div>\n  </div>\n</header>\n' % (
-                    icon, inline(meta['titulo']), esc(version), esc(site['subtitulo'])))
+                main_html.append('<div class="content">\n<header>\n  <img class="logo" src="data:image/png;base64,%s" alt="">\n  <div>\n    <h1>%s</h1>\n    <div class="version">Versão %s</div>\n    <div class="date"><a href="%s" target="_blank" rel="noopener">%s</a></div>\n  </div>\n</header>\n' % (
+                    icon, inline(meta['titulo']), esc(version), esc(site['subtitulo']), esc(site['subtitulo'])))
             main_html.append('<div class="prose">\n%s\n</div>\n' % left)
             continue
         if 'metodo' in meta:
