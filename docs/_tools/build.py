@@ -199,7 +199,6 @@ def main():
         right = '<div class="codecol"><div class="sticky">\n%s\n  </div></div>' % '\n'.join(panels) if panels else '<div></div>'
         main_html.append('<section class="endpoint%s" id="%s">\n  <div>\n    <h2>%s</h2>\n%s\n  </div>\n  %s\n</section>\n' % (
             ' ' + meta['extra'] if 'extra' in meta else '', meta['id'], inline(meta['titulo']), left, right))
-    main_html.append('</div>')
     page = '''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -219,6 +218,7 @@ def main():
 
 %s
 <footer>%s</footer>
+</div>
 </div>
 </body>
 </html>
