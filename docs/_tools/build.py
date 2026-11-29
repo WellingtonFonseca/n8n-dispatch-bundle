@@ -205,6 +205,7 @@ def main():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,%s">
 <style>
 %s</style>
 </head>
@@ -222,7 +223,7 @@ def main():
 </div>
 </body>
 </html>
-''' % (esc(site['titulo']), (Path(__file__).parent / 'style.css').read_text(encoding='utf8'), esc(site['marca']),
+''' % (esc(site['titulo']), icon, (Path(__file__).parent / 'style.css').read_text(encoding='utf8'), esc(site['marca']),
        esc(site['submarca']), '\n  '.join(side), '\n'.join(main_html), esc(site['rodape'], quote=False))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'index.html').write_text(page, encoding='utf8')
