@@ -177,11 +177,13 @@ def main():
         if not is_api:
             for hid, t in heads:
                 side.append('<a href="#%s">%s</a>' % (hid, inline(t)))
-            root = Path(__file__).resolve().parents[2]
-            icon = base64.b64encode((root / 'Assets/img/icon.png').read_bytes()).decode()
-            version = re.search(r"'version'\s*=>\s*'([^']+)'", (root / 'Config/config.php').read_text(encoding='utf8')).group(1)
-            main_html.append('<div class="content">\n<div class="prose">\n<header>\n  <img class="logo" src="data:image/png;base64,%s" alt="">\n  <div>\n    <h1>%s</h1>\n    <div class="version">Versão %s</div>\n    <div class="date">%s</div>\n  </div>\n</header>\n\n%s\n</div>\n' % (
-                icon, inline(meta['titulo']), esc(version), esc(site['subtitulo']), left))
+            if not main_html:
+                root = Path(__file__).resolve().parents[2]
+                icon = base64.b64encode((root / 'Assets/img/icon.png').read_bytes()).decode()
+                version = re.search(r"'version'\s*=>\s*'([^']+)'", (root / 'Config/config.php').read_text(encoding='utf8')).group(1)
+                main_html.append('<div class="content">\n<header>\n  <img class="logo" src="data:image/png;base64,%s" alt="">\n  <div>\n    <h1>%s</h1>\n    <div class="version">Versão %s</div>\n    <div class="date">%s</div>\n  </div>\n</header>\n' % (
+                    icon, inline(meta['titulo']), esc(version), esc(site['subtitulo'])))
+            main_html.append('<div class="prose">\n%s\n</div>\n' % left)
             continue
         if 'metodo' in meta:
             left = left.replace('<ul>', '<ul style="font-size:15px">')
@@ -197,6 +199,7 @@ def main():
         right = '<div class="codecol"><div class="sticky">\n%s\n  </div></div>' % '\n'.join(panels) if panels else '<div></div>'
         main_html.append('<section class="endpoint%s" id="%s">\n  <div>\n    <h2>%s</h2>\n%s\n  </div>\n  %s\n</section>\n' % (
             ' ' + meta['extra'] if 'extra' in meta else '', meta['id'], inline(meta['titulo']), left, right))
+    main_html.append('</div>')
     page = '''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -216,7 +219,6 @@ def main():
 
 %s
 <footer>%s</footer>
-</div>
 </div>
 </body>
 </html>

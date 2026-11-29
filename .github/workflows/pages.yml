@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'docs/**'
+      - 'Config/config.php'
+      - 'Assets/img/icon.png'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
