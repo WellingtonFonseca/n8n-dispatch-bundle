@@ -22,6 +22,13 @@ Padrão: [ui-language-texts.md](ui-language-texts.md)
 
 ## Tests
 
+Run commands (container `mautic-mautic_web-1`, plugin dir `/var/www/html/docroot/plugins/N8nDispatchBundle`):
+- Full PHPUnit: `docker exec mautic-mautic_web-1 sh -c "cd <plugin dir> && /var/www/html/vendor/bin/phpunit"`. Suites: `unit` and `integration`. Integration needs the `MAUTIC_DB_*` variables of the web container and rolls back its rows.
+- Only the red ones: `scripts/test-failed.sh` (cache `.phpunit.result.cache`); `--all` runs everything and records the result. Full suite only at the end.
+- Browser scripts: `node --test 'Tests/js/*.test.js'` in the same dir.
+- HSM carousel/image form live test: `mautic/scripts/5/test-hsm-carousel-form.sh` in the Mautic stack repo; it removes the rows it creates.
+- Needs `phpunit/phpunit` as dev dependency on the image.
+
 PHPUnit in `n8n-dispatch-bundle/Tests/Unit/` and, against the real database, `Tests/Integration/` (../wiki/tests-live-scripts.md, "integration tests"; the Dispatches list queries and the usage finders; command in [../wiki/docker-mautic5.md](../../wiki/docker-mautic5.md)): the resolvers (all sources, segment-condition grouping), the Email sync, the three dispatch subscribers (Stat and Copy linking, unsubscribe, outcome on pass and fail), templates and usage finders, the Email delete guard, the Email/HSM/SMS rules, status poll, history, resend, the Dispatches screen, node naming, the AJAX endpoints, translation parity. Node tests in `Tests/js/` (alert builders, mapped/unmapped rule, numeric rule, the race guard, HSM type toggle, Check now, template text race). Live, end to end: `scripts/5/test-dispatch-end-to-end.sh` runs a real campaign (Email, SMS, HSM in production) against a fake n8n made by the script itself (a PHP server in the web container, port 8098, own ids): the requests, the token header, the variables resolved from a contact field, the tracking rows and the logs, and a contact with no phone (the Email goes, SMS and HSM fail with no request). It points the integration at the fake (URL, token, published flag) and puts all back in a finally; it is in the `first` lane of test-all because of that. `scripts/5/test-step-failure-sweep.sh` covers the failing-step shield and sweep (wiki/n8n-dispatch-failing-steps.md) and `test-alerts-channel.sh` the bounce alert. Padrão: [tests.md](tests.md) (never against the production n8n; what only a live test proves).
 
 ## Escaped mutants that are not worth a test
