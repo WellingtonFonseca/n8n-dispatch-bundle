@@ -71,6 +71,10 @@ table.gloss th { width:200px; color:var(--accent); }
 .panel .cs { color:#a5d6ff; }
 .panel .cn { color:#ffa657; }
 
+.changelog { max-width:1100px; padding:36px 40px 10px; border-top:1px solid var(--line); }
+.changelog h2 { margin:0 0 12px; }
+.changelog__day { margin-bottom:12px; }
+.changelog__day ul { margin:4px 0 0; padding-left:20px; }
 footer { margin:40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:10px; }
 
 @media (max-width: 1100px) {

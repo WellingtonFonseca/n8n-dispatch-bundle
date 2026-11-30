@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'docs/**'
+      - 'CHANGELOG.md'
       - 'Config/config.php'
       - 'Assets/img/icon.png'
       - '.github/workflows/pages.yml'

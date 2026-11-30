@@ -160,6 +160,25 @@ def blocks(body, params):
     return '\n'.join(left), panels, heads
 
 
+def changelog(path):
+    """CHANGELOG.md as one block per day (same rules as Service/Changelog.php: "## YYYY-MM-DD", "- " items)."""
+    days, is_open = [], False
+    for line in path.read_text(encoding='utf8').splitlines() if path.is_file() else []:
+        m = re.match(r'^##\s+(\d{4}-\d{2}-\d{2})\s*$', line)
+        if m:
+            days.append((m.group(1), []))
+            is_open = True
+        elif re.match(r'^##(?!#)', line):
+            is_open = False
+        elif is_open and (m := re.match(r'^-\s+(.+?)\s*$', line)):
+            days[-1][1].append(m.group(1))
+    if not days:
+        return ''
+    return '<section class="changelog" id="changelog">\n  <h2>Changelog</h2>\n%s\n</section>\n' % '\n'.join(
+        '  <div class="changelog__day">\n    <strong>%s</strong>\n    <ul>\n%s\n    </ul>\n  </div>' % (
+            d, '\n'.join('      <li>%s</li>' % inline(i) for i in items)) for d, items in days)
+
+
 def main():
     site = front('---\n' + (ROOT / 'site.txt').read_text(encoding='utf8') + '\n---\n')[0]
     files = sorted(ROOT.glob('[0-9]*.md')) + sorted((ROOT / 'api').glob('*.md'))
@@ -199,6 +218,7 @@ def main():
         right = '<div class="codecol"><div class="sticky">\n%s\n  </div></div>' % '\n'.join(panels) if panels else '<div></div>'
         main_html.append('<section class="endpoint%s" id="%s">\n  <div>\n    <h2>%s</h2>\n%s\n  </div>\n  %s\n</section>\n' % (
             ' ' + meta['extra'] if 'extra' in meta else '', meta['id'], inline(meta['titulo']), left, right))
+    main_html.append(changelog(Path(__file__).resolve().parents[2] / 'CHANGELOG.md'))
     page = '''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
