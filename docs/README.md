@@ -10,6 +10,7 @@ Publica sozinho em push na `main` (`.github/workflows/pages.yml`). Ligar uma vez
 
 - `site.txt`: título, marca, data e rodapé.
 - `NN-*.md`: texto corrido. Cada `## Título {#id}` vira item do menu lateral.
+- `../CHANGELOG.md`: vira a seção "Changelog" no fim da página (um bloco por dia, mesmas regras da aba do plugin).
 - `_tools/style.css`: CSS do modelo.
 
 ## Dialeto
