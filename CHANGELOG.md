@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-11-30
+<!-- v0.21.0 -->
 - Email: com Enviar por: Mautic, salvar o email não envia mais nada ao webhook do N8N (o disparo sai direto pelo Mautic). Só Enviar por: N8N aciona o webhook ao salvar
 
 ## 2026-11-28 · v0.17.1
