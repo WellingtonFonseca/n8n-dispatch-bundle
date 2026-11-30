@@ -23,6 +23,7 @@ Must not break: the job never saves an Email (no date_modified, no POST_SAVE), a
   "MirrorSync::sync": "the only sender of email.save, used by the save (EmailMirrorSyncSubscriber) and the job. Webhook and headers from WebhookSettings::forAction. Logs and records every failure, never throws.",
   "failure": "HTTP >= 300 (error 'HTTP <n>'), a transport error (the exception text), or a 2xx whose JSON body has a top-level `error` string (DispatchFailureReasons::errorInBody, the same rule as the dispatches). A 2xx with any other body is ok.",
   "empty HTML": "customHtml empty or only spaces: no call, no footer, status skipped. The job sends it again only when its content changes.",
+  "provider Mautic": "Emails whose Enviar por is Mautic are skipped by the job (MirrorResync, via EmailVariablesRepository::getMauticEmailIds()): never sent to the webhook, counted as skipped in the run.",
   "payload": "Service/MirrorSyncPayload.php builds it from the fields (fieldsOf(Email) on save, the database row in the job), so both send the same HTML and hash.",
   "footer": "only the save persists the footer into customHtml (flush, see wiki/n8n-dispatch-email.md). The job adds it in memory, so the HTML and the hash are the same."
 }
