@@ -24,12 +24,13 @@ class EmailProviderSaveSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, array{0: string, 1: int}>
      */
     public static function getSubscribedEvents(): array
     {
         return [
-            EmailEvents::EMAIL_POST_SAVE => 'onEmailPostSave',
+            // Before EmailMirrorSyncSubscriber (-10): it reads the provider this one writes.
+            EmailEvents::EMAIL_POST_SAVE => ['onEmailPostSave', 10],
         ];
     }
 

@@ -9,6 +9,8 @@ use Mautic\CoreBundle\Helper\UserHelper;
 use Mautic\EmailBundle\EmailEvents;
 use Mautic\EmailBundle\Entity\Email;
 use Mautic\EmailBundle\Event\EmailEvent;
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariables;
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariablesRepository;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncState;
 use MauticPlugin\N8nDispatchBundle\Service\MirrorSendSwitch;
 use MauticPlugin\N8nDispatchBundle\Service\MirrorSync;
@@ -28,16 +30,18 @@ class EmailMirrorSyncSubscriber implements EventSubscriberInterface
         private UserHelper $userHelper,
         private EntityManagerInterface $entityManager,
         private MirrorSendSwitch $sendSwitch,
+        private EmailVariablesRepository $emailVariablesRepository,
     ) {
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, array{0: string, 1: int}>
      */
     public static function getSubscribedEvents(): array
     {
         return [
-            EmailEvents::EMAIL_POST_SAVE => 'onEmailPostSave',
+            // Priority -10: after EmailProviderSaveSubscriber (10) wrote the "Enviar por" of this save, so a switch is respected.
+            EmailEvents::EMAIL_POST_SAVE => ['onEmailPostSave', -10],
         ];
     }
 
@@ -48,7 +52,14 @@ class EmailMirrorSyncSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $email  = $event->getEmail();
+        $email = $event->getEmail();
+
+        // Sent through Mautic: the dispatch leaves from Mautic itself, so nothing goes to the webhook. The footer is not
+        // persisted either: only the n8n payload needs it (it is added in memory there).
+        if (EmailVariables::PROVIDER_MAUTIC === $this->emailVariablesRepository->getProviderForEmail((int) $email->getId())) {
+            return;
+        }
+
         $fields = $this->payload->fieldsOf($email);
 
         // The payload adds the same footer in memory, so $fields read before the persist give the same HTML and hash.

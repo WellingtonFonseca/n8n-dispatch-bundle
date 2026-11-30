@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\Service;
 
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariablesRepository;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncState;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncStateRepository;
 
@@ -39,6 +40,7 @@ class MirrorResync
         private MirrorSync $mirrorSync,
         private MirrorSyncPayload $payload,
         private CallPacer $pacer,
+        private EmailVariablesRepository $emailVariablesRepository,
     ) {
     }
 
@@ -88,6 +90,7 @@ class MirrorResync
     {
         $due     = [];
         $afterId = 0;
+        $mautic  = $this->emailVariablesRepository->getMauticEmailIds();
         $limit   = $now->modify('-'.$refreshHours.' hours')->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 
         do {
@@ -95,6 +98,12 @@ class MirrorResync
 
             foreach ($rows as $row) {
                 $afterId  = (int) $row['id'];
+
+                // Sent through Mautic: never goes to the webhook.
+                if (isset($mautic[$afterId])) {
+                    continue;
+                }
+
                 $priority = $this->priority($row, $limit);
 
                 if (null !== $priority) {
@@ -146,12 +155,19 @@ class MirrorResync
     private function send(array $emailIds, int $delayMs, float $deadline): array
     {
         $counts = self::NOTHING_SENT;
+        $mautic = $this->emailVariablesRepository->getMauticEmailIds();
 
         foreach ($emailIds as $index => $emailId) {
             if (microtime(true) >= $deadline) {
                 $counts['left'] = count($emailIds) - $index;
 
                 return $counts;
+            }
+
+            if (isset($mautic[$emailId])) {
+                ++$counts['skipped'];
+
+                continue;
             }
 
             // Read again right before the send: a save made while the job ran is never overwritten by older content.
