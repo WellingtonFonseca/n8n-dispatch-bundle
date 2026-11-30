@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\Tests\Unit\Service;
 
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariablesRepository;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncState;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncStateRepository;
 use MauticPlugin\N8nDispatchBundle\Service\CallPacer;
@@ -26,6 +27,9 @@ class MirrorResyncTest extends TestCase
 
     private MirrorSyncPayload $payload;
 
+    /** @var EmailVariablesRepository&MockObject */
+    private EmailVariablesRepository $variables;
+
     /** @var list<int> milliseconds the pacer was asked to sleep */
     private array $slept = [];
 
@@ -38,8 +42,9 @@ class MirrorResyncTest extends TestCase
         $this->states     = $this->createMock(MirrorSyncStateRepository::class);
         $this->mirrorSync = $this->createMock(MirrorSync::class);
         $this->payload    = new MirrorSyncPayload();
+        $this->variables  = $this->createMock(EmailVariablesRepository::class);
         $pacer            = new CallPacer(function (int $ms): void { $this->slept[] = $ms; });
-        $this->resync     = new MirrorResync($this->states, $this->mirrorSync, $this->payload, $pacer);
+        $this->resync     = new MirrorResync($this->states, $this->mirrorSync, $this->payload, $pacer, $this->variables);
         $this->now        = new \DateTimeImmutable('2026-11-13 12:00:00', new \DateTimeZone('UTC'));
         $this->mirrorSync->method('isConfigured')->willReturn(true);
     }
@@ -98,6 +103,37 @@ class MirrorResyncTest extends TestCase
         ]);
 
         $this->assertSame([2, 1, 4, 3], $this->resync->dueEmailIds($this->now, 24));
+    }
+
+    public function testEmailsSentThroughMauticAreNeverDue(): void
+    {
+        $this->variables->method('getMauticEmailIds')->willReturn([2 => true]);
+        $this->givenRows([$this->row(1, null), $this->row(2, null), $this->row(3, null)]);
+
+        $this->assertSame([1, 3], $this->resync->dueEmailIds($this->now, 24));
+    }
+
+    public function testARunNeverSyncsAMauticEmail(): void
+    {
+        $this->variables->method('getMauticEmailIds')->willReturn([2 => true]);
+        $this->givenRows([$this->row(1, null), $this->row(2, null)]);
+        $this->mirrorSync->expects($this->once())->method('sync')->with(1)->willReturn(MirrorSyncState::STATUS_OK);
+        $this->states->method('emailRow')->willReturnCallback(fn (int $id): array => $this->email($id));
+
+        $summary = $this->resync->run(10, 0, 24, $this->now);
+
+        $this->assertSame([1, 1], [$summary['due'], $summary['ok']]);
+    }
+
+    public function testRunOneOfAMauticEmailSendsNothing(): void
+    {
+        $this->variables->method('getMauticEmailIds')->willReturn([5 => true]);
+        $this->states->method('emailRow')->willReturn($this->email(5));
+        $this->mirrorSync->expects($this->never())->method('sync');
+
+        $summary = $this->resync->runOne(5);
+
+        $this->assertSame([0, 1], [$summary['calls'], $summary['skipped']]);
     }
 
     public function testPastTheDeadlineNoNewEmailIsTakenAndTheRestIsLeft(): void
@@ -223,7 +259,7 @@ class MirrorResyncTest extends TestCase
                 $this->log[] = 'finished';
             }
         };
-        $resync = new MirrorResync($this->states, $this->mirrorSync, $this->payload, $pacer);
+        $resync = new MirrorResync($this->states, $this->mirrorSync, $this->payload, $pacer, $this->variables);
         $this->states->method('page')->willReturnCallback(fn (int $afterId): array => $afterId > 0 ? [] : [$this->row(1, null), $this->row(2, null), $this->row(3, null)]);
         $this->states->method('emailRow')->willReturnCallback(fn (int $id): array => $this->email($id, 2 === $id ? '' : '<p>x</p>'));
         $this->mirrorSync->method('sync')->willReturnCallback(function (int $id) use ($log): string {
@@ -269,7 +305,7 @@ class MirrorResyncTest extends TestCase
         $mirrorSync->method('isConfigured')->willReturn(false);
         $mirrorSync->expects($this->never())->method('sync');
         $this->states->expects($this->never())->method('page');
-        $resync = new MirrorResync($this->states, $mirrorSync, $this->payload, new CallPacer());
+        $resync = new MirrorResync($this->states, $mirrorSync, $this->payload, new CallPacer(), $this->variables);
 
         $this->assertSame('the integration is off or has no webhook URL', $resync->run(10, 0, 24, $this->now)['error']);
         $this->assertSame('the integration is off or has no webhook URL', $resync->runOne(5)['error']);

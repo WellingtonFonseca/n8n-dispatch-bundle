@@ -63,7 +63,7 @@ class EmailProviderSaveSubscriberTest extends TestCase
 
     public function testListensToThePostSaveOfTheEmail(): void
     {
-        $this->assertSame([EmailEvents::EMAIL_POST_SAVE => 'onEmailPostSave'], EmailProviderSaveSubscriber::getSubscribedEvents());
+        $this->assertSame([EmailEvents::EMAIL_POST_SAVE => ['onEmailPostSave', 10]], EmailProviderSaveSubscriber::getSubscribedEvents());
     }
 
     public function testItWritesTheValueOfThisEmailAndForgetsItOnly(): void

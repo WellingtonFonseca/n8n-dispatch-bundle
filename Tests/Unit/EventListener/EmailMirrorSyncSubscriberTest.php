@@ -13,6 +13,8 @@ use Mautic\EmailBundle\EventListener\EmailSubscriber as CoreEmailSubscriber;
 use Mautic\PluginBundle\Entity\Integration as IntegrationSettings;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use Mautic\UserBundle\Entity\User;
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariables;
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariablesRepository;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncState;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncStateRepository;
 use MauticPlugin\N8nDispatchBundle\EventListener\EmailMirrorSyncSubscriber;
@@ -66,7 +68,15 @@ class EmailMirrorSyncSubscriberTest extends TestCase
 
         $this->states     = $this->createMock(MirrorSyncStateRepository::class);
         $this->mirrorSync = new MirrorSync($this->integrationHelper, $this->httpClient, $this->logger, new MirrorSyncPayload(), $this->states);
-        $this->subscriber = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $this->entityManager, $this->switchOn(true));
+        $this->subscriber = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $this->entityManager, $this->switchOn(true), $this->providerRepo());
+    }
+
+    private function providerRepo(string $provider = EmailVariables::PROVIDER_N8N): EmailVariablesRepository
+    {
+        $repo = $this->createStub(EmailVariablesRepository::class);
+        $repo->method('getProviderForEmail')->willReturn($provider);
+
+        return $repo;
     }
 
     private function switchOn(bool $on): MirrorSendSwitch
@@ -125,10 +135,43 @@ class EmailMirrorSyncSubscriberTest extends TestCase
         $this->states->expects($this->never())->method('record');
         $this->entityManager->expects($this->never())->method('flush');
         $this->logger->expects($this->never())->method('warning');
-        $off = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $this->entityManager, $this->switchOn(false));
+        $off = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $this->entityManager, $this->switchOn(false), $this->providerRepo());
 
         $email = $this->buildEmail();
         $off->onEmailPostSave(new EmailEvent($email, false));
+    }
+
+    public function testAnEmailSentThroughMauticNeverReachesTheWebhook(): void
+    {
+        $this->mockIntegration(true, ['webhook_url' => 'https://n8n.example.test/hook']);
+        $this->httpClient->expects($this->never())->method('request');
+        $this->states->expects($this->never())->method('record');
+        $this->entityManager->expects($this->never())->method('flush');
+        $mautic = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $this->entityManager, $this->switchOn(true), $this->providerRepo(EmailVariables::PROVIDER_MAUTIC));
+
+        $email = $this->buildEmail();
+        $html  = $email->getCustomHtml();
+        $mautic->onEmailPostSave(new EmailEvent($email, false));
+
+        $this->assertSame($html, $email->getCustomHtml(), 'the footer is not persisted for a Mautic email');
+    }
+
+    public function testTheProviderIsReadForTheSavedEmailId(): void
+    {
+        $this->mockIntegration(true, ['webhook_url' => 'https://n8n.example.test/hook']);
+        $repo = $this->createMock(EmailVariablesRepository::class);
+        $repo->expects($this->once())->method('getProviderForEmail')->with(6)->willReturn(EmailVariables::PROVIDER_MAUTIC);
+        $sub = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $this->entityManager, $this->switchOn(true), $repo);
+
+        $sub->onEmailPostSave(new EmailEvent($this->buildEmail(), false));
+    }
+
+    public function testRunsAfterTheProviderSubscriberSoASwitchIsRespected(): void
+    {
+        $mirror   = EmailMirrorSyncSubscriber::getSubscribedEvents()[\Mautic\EmailBundle\EmailEvents::EMAIL_POST_SAVE];
+        $provider = \MauticPlugin\N8nDispatchBundle\EventListener\EmailProviderSaveSubscriber::getSubscribedEvents()[\Mautic\EmailBundle\EmailEvents::EMAIL_POST_SAVE];
+
+        $this->assertGreaterThan($mirror[1], $provider[1]);
     }
 
     public function testNoIntegrationConfiguredSkipsSyncSilently(): void
@@ -348,7 +391,7 @@ class EmailMirrorSyncSubscriberTest extends TestCase
         // flush() expectations don't collide on one shared mock.
         $secondEntityManager = $this->createMock(EntityManagerInterface::class);
         $secondEntityManager->expects($this->never())->method('flush');
-        $secondSubscriber = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $secondEntityManager, $this->switchOn(true));
+        $secondSubscriber = new EmailMirrorSyncSubscriber($this->mirrorSync, new MirrorSyncPayload(), $this->userHelper, $secondEntityManager, $this->switchOn(true), $this->providerRepo());
         $secondSubscriber->onEmailPostSave(new EmailEvent($email, false));
 
         $this->assertSame($htmlAfterFirstSave, $email->getCustomHtml());
