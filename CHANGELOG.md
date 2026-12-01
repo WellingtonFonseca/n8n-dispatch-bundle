@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-01
+<!-- v0.21.1 -->
 - No canvas da campanha, o badge de status do N8N passou do canto superior esquerdo para o inferior esquerdo do nó, para não ficar sobre os botões do nó
 
 ## 2026-11-30
