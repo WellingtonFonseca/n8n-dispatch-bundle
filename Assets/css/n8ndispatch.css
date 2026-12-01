@@ -2,6 +2,7 @@
    (badges.css), pinned bottom-left so it never overlaps the hover-only buttons in the top-right corner. */
 .mp-badge.badge-icon.n8ndispatch-canvas-badge {
     position: absolute;
+    top: auto;
     bottom: -10px;
     left: -10px;
     z-index: 1011;
