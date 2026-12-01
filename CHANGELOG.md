@@ -2,6 +2,9 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-01
+- No canvas da campanha, o badge de status do N8N passou do canto superior esquerdo para o inferior esquerdo do nó, para não ficar sobre os botões do nó
+
 ## 2026-11-30
 <!-- v0.21.0 -->
 - Email: com Enviar por: Mautic, salvar o email não envia mais nada ao webhook do N8N (o disparo sai direto pelo Mautic). Só Enviar por: N8N aciona o webhook ao salvar
