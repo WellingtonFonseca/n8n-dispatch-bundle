@@ -1,8 +1,8 @@
 /* Status badge of the "Send via n8n (Email)" campaign action card (Event/_email_send.html.twig, campaign-preview-icons.js): an mp-badge icon badge
-   (badges.css), pinned top-left so it never overlaps the hover-only buttons in the top-right corner. */
+   (badges.css), pinned bottom-left so it never overlaps the hover-only buttons in the top-right corner. */
 .mp-badge.badge-icon.n8ndispatch-canvas-badge {
     position: absolute;
-    top: -10px;
+    bottom: -10px;
     left: -10px;
     z-index: 1011;
     box-shadow: rgba(0, 0, 0, 0.2) 0 1px 4px 0;
