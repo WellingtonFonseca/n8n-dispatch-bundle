@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-03
+<!-- v0.22.0 -->
 - Editor de email: a aba Variáveis N8N agora usa linhas no estilo dos filtros de segmento: nome da variável, depois tipo de valor, Custom Object e campo (em coluna), e o campo Cálculo à direita
 
 ## 2026-12-01
