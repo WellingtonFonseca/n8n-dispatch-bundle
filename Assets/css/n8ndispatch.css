@@ -618,3 +618,53 @@ a[data-n8n-status-action]:hover * {
     color: var(--n8ndispatch-wa-link);
 }
 
+
+/* Email "Variáveis N8N" tab: rows in the look of the segment filters (header + one framed group of panels). Copy of the patches plugin's look: plugins stay independent. */
+.n8ndispatch-vgrid-head {
+    box-sizing: border-box;
+    padding: 8px 15px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3846;
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-bottom-width: 0;
+    border-radius: 12px 12px 0 0;
+    background-color: var(--layer-accent);
+}
+.n8ndispatch-vgrid-row.panel {
+    margin-bottom: 0;
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-top-width: 0;
+    border-radius: 0;
+}
+.n8ndispatch-vgrid-row.panel:last-child {
+    border-radius: 0 0 12px 12px;
+}
+.n8ndispatch-vgrid-main {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+}
+.n8ndispatch-vgrid-row > .panel-body::before,
+.n8ndispatch-vgrid-row > .panel-body::after {
+    display: none;
+}
+.n8ndispatch-vgrid-main > * {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0 8px 0 0;
+}
+.n8ndispatch-vgrid-name { flex: 0 1 calc(33.3333% - 8px); overflow-wrap: anywhere; }
+.n8ndispatch-vgrid-value { flex: 1 1 0; }
+.n8ndispatch-vgrid-calc { flex: 0 1 calc(25% - 8px); }
+.n8ndispatch-vgrid-value > .form-control,
+.n8ndispatch-vgrid-value .n8ndispatch-var-custom-object > .form-control {
+    margin-bottom: 8px;
+}
+.n8ndispatch-vgrid-value > :last-child,
+.n8ndispatch-vgrid-value .n8ndispatch-var-custom-object > :last-child {
+    margin-bottom: 0;
+}
+.n8ndispatch-vgrid-calc .n8ndispatch-var-offset {
+    margin-top: 0;
+}

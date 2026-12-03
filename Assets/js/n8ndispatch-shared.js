@@ -396,7 +396,7 @@
         return /^[+-]?\d+$/.test(clean) && Number.isSafeInteger(parseInt(clean, 10)) ? parseInt(clean, 10) : clean;
     }
 
-    function variableRowHtml(name, existingEntry, fields, customObjects, allowDateOffset, label) {
+    function variableRowHtml(name, existingEntry, fields, customObjects, allowDateOffset, label, grid) {
         var entry  = mQuery.extend({}, DEFAULT_ENTRY, existingEntry || {});
         var source = entry.source || 'static';
 
@@ -427,12 +427,31 @@
             + '</select>'
             + '</div>';
 
+        if (grid) {
+            // email tab: the look of the segment filter rows (name | value type, object, field stacked | calculation)
+            return '<div class="panel n8ndispatch-var-row n8ndispatch-vgrid-row" data-var-name="' + escapeHtml(name) + '">'
+                + '<div class="panel-body n8ndispatch-vgrid-main">'
+                + '<div class="n8ndispatch-vgrid-name"><code>' + (label ? escapeHtml(label) : '{{' + escapeHtml(name) + '}}') + '</code></div>'
+                + '<div class="n8ndispatch-vgrid-value">' + sourceSelect + valueBlock + '</div>'
+                + '<div class="n8ndispatch-vgrid-calc">' + (allowDateOffset ? dateOffsetBlock(entry, source) : '') + '</div>'
+                + '</div>'
+                + '</div>';
+        }
+
         return '<div class="form-group n8ndispatch-var-row" data-var-name="' + escapeHtml(name) + '">'
             + '<label class="control-label">' + (label ? escapeHtml(label) : '{{' + escapeHtml(name) + '}}') + '</label>'
             + '<div class="row">'
             + '<div class="col-xs-4">' + sourceSelect + '</div>'
             + '<div class="col-xs-8">' + valueBlock + (allowDateOffset ? dateOffsetBlock(entry, source) : '') + '</div>'
             + '</div>'
+            + '</div>';
+    }
+
+    function variableGridHeadHtml() {
+        return '<div class="n8ndispatch-vgrid-head n8ndispatch-vgrid-main">'
+            + '<span class="n8ndispatch-vgrid-name">' + escapePlain(translate('mautic.n8ndispatch.js.grid.variable', 'Variable')) + '</span>'
+            + '<span class="n8ndispatch-vgrid-value">' + escapePlain(translate('mautic.n8ndispatch.js.grid.value', 'Value')) + '</span>'
+            + '<span class="n8ndispatch-vgrid-calc">' + escapePlain(translate('mautic.n8ndispatch.js.offset.label', 'Calculation')) + '</span>'
             + '</div>';
     }
 
@@ -444,7 +463,7 @@
     // field kept in the DOM — persisting it anywhere (a form's own Save
     // button, or email-tab-variables.js's submit-time AJAX call) is each
     // caller's own concern, not this shared renderer's.
-    function renderVariablesFromResponse($anchorField, response) {
+    function renderVariablesFromResponse($anchorField, response, grid) {
         var $container = getContainer($anchorField);
         var $hidden     = getHiddenField($anchorField);
 
@@ -461,8 +480,12 @@
 
         var html = '';
         mQuery.each(response.variables || [], function (i, name) {
-            html += variableRowHtml(name, existing[name], response.fields, response.customObjects, !!response.dateOffset, (response.labels || {})[name]);
+            html += variableRowHtml(name, existing[name], response.fields, response.customObjects, !!response.dateOffset, (response.labels || {})[name], grid);
         });
+
+        if (html && grid) {
+            html = '<div class="n8ndispatch-vgrid">' + variableGridHeadHtml() + html + '</div>';
+        }
 
         if (html && response.dateOffset && 0 === mQuery('.n8ndispatch-var-offset-help').not($container.find('.n8ndispatch-var-offset-help')).length) {
             html = calculationHelpHtml() + html;

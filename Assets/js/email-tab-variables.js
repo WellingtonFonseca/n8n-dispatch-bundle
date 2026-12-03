@@ -192,7 +192,7 @@
                     return;
                 }
 
-                shared.renderVariablesFromResponse($el, response);
+                shared.renderVariablesFromResponse($el, response, true);
             });
         }
 
