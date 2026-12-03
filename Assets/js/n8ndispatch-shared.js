@@ -350,13 +350,13 @@
     // 'Calculation [10]': the number added to a date (days) or to a number variable. Email, SMS and HSM ask for it
     // (the response says dateOffset); the dispatch leaves a field of another type as it is. Shown with
     // the source it belongs to, like the field selects.
-    function dateOffsetBlock(entry, source) {
+    function dateOffsetBlock(entry, source, noLabel) {
         var shown = isFieldSource(source) ? '' : ' style="display:none"';
         var days  = null == entry.dateOffsetDays ? '' : entry.dateOffsetDays;
 
         return '<div class="n8ndispatch-var-offset mt-xs"' + shown + '>'
             + '<div class="input-group">'
-            + '<span class="input-group-addon">' + escapePlain(translate('mautic.n8ndispatch.js.offset.label', 'Calculation')) + '</span>'
+            + (noLabel ? '' : '<span class="input-group-addon">' + escapePlain(translate('mautic.n8ndispatch.js.offset.label', 'Calculation')) + '</span>')
             + '<input type="text" inputmode="decimal" class="form-control n8ndispatch-var-offset-days" placeholder="0" value="' + escapeHtml(days) + '">'
             + '</div>'
             + '</div>';
@@ -433,7 +433,7 @@
                 + '<div class="panel-body n8ndispatch-vgrid-main">'
                 + '<div class="n8ndispatch-vgrid-name"><code>' + (label ? escapeHtml(label) : '{{' + escapeHtml(name) + '}}') + '</code></div>'
                 + '<div class="n8ndispatch-vgrid-value">' + sourceSelect + valueBlock + '</div>'
-                + '<div class="n8ndispatch-vgrid-calc">' + (allowDateOffset ? dateOffsetBlock(entry, source) : '') + '</div>'
+                + '<div class="n8ndispatch-vgrid-calc">' + (allowDateOffset ? dateOffsetBlock(entry, source, true) : '') + '</div>'
                 + '</div>'
                 + '</div>';
         }
