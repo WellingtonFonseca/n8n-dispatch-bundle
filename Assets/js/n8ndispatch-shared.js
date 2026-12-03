@@ -354,10 +354,17 @@
         var shown = isFieldSource(source) ? '' : ' style="display:none"';
         var days  = null == entry.dateOffsetDays ? '' : entry.dateOffsetDays;
 
+        var input = '<input type="text" inputmode="decimal" class="form-control n8ndispatch-var-offset-days" placeholder="0" value="' + escapeHtml(days) + '">';
+
+        // no label (email grid): the column header says it; a plain full-width input keeps the normal rounded corners
+        if (noLabel) {
+            return '<div class="n8ndispatch-var-offset"' + shown + '>' + input + '</div>';
+        }
+
         return '<div class="n8ndispatch-var-offset mt-xs"' + shown + '>'
             + '<div class="input-group">'
-            + (noLabel ? '' : '<span class="input-group-addon">' + escapePlain(translate('mautic.n8ndispatch.js.offset.label', 'Calculation')) + '</span>')
-            + '<input type="text" inputmode="decimal" class="form-control n8ndispatch-var-offset-days" placeholder="0" value="' + escapeHtml(days) + '">'
+            + '<span class="input-group-addon">' + escapePlain(translate('mautic.n8ndispatch.js.offset.label', 'Calculation')) + '</span>'
+            + input
             + '</div>'
             + '</div>';
     }
