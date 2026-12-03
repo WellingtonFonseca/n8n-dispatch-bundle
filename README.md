@@ -1,5 +1,5 @@
 <p align="center"><img src="Assets/img/n8ndispatch.png" alt="N8N Dispatch" width="96"></p>
-<h3 align="center">N8N Dispatch • 0.20.0</h3>
+<h3 align="center">N8N Dispatch • 0.21.1</h3>
 
 <p align="center"><a href="https://wellingtonfonseca.github.io/n8n-dispatch-bundle/">Documentação online</a></p>
 
