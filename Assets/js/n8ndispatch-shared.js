@@ -512,6 +512,8 @@
             stickyBound = true;
             window.addEventListener('scroll', gridStickyUpdate, true);
             window.addEventListener('resize', gridStickyUpdate);
+            // The clone lives on <body>: drop it when the grid leaves the screen (editor tab switch, Mautic ajax navigation).
+            mQuery(document).on('shown.bs.tab hidden.bs.tab ajaxStart ajaxComplete', gridStickyUpdate);
         }
 
         gridStickyUpdate();
@@ -549,6 +551,7 @@
     function clearVariables($anchorField) {
         getContainer($anchorField).empty();
         getHiddenField($anchorField).val('{}');
+        gridStickyUpdate();
     }
 
     // getContainer/getHiddenField/variableRowHtml used to be exposed here
