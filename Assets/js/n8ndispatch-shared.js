@@ -362,9 +362,9 @@
             + '</div>';
     }
 
-    // The list that explains the Calculation box, once above the rows. The Email tab prints it in its twig; the SMS and
+    // The list that explains the Calculation box, once above the rows. The Email tab draws it in its grid (first blank row, no title); the SMS and
     // HSM forms have no twig of their own, so it is built here, from the same texts, when the page has none.
-    function calculationHelpHtml() {
+    function calculationHelpHtml(noTitle) {
         var items = [
             ['negative', 'Negative values subtract from the field.'],
             ['date', 'Date fields are applied in days, up to 3650 days.'],
@@ -379,7 +379,7 @@
         });
 
         return '<div class="alert alert-info n8ndispatch-var-offset-help">'
-            + '<p class="mb-xs">' + escapePlain(translate('mautic.n8ndispatch.js.calculation.title', 'Calculation:')) + '</p>'
+            + (noTitle ? '' : '<p class="mb-xs">' + escapePlain(translate('mautic.n8ndispatch.js.calculation.title', 'Calculation:')) + '</p>')
             + '<ul>' + list + '</ul></div>';
     }
 
@@ -484,10 +484,16 @@
         });
 
         if (html && grid) {
-            html = '<div class="n8ndispatch-vgrid">' + variableGridHeadHtml() + html + '</div>';
+            // first row blank: the Calculation help sits in the Calculation column (icon + text, no title)
+            var helpRow = '<div class="panel n8ndispatch-vgrid-row"><div class="panel-body n8ndispatch-vgrid-main">'
+                + '<div class="n8ndispatch-vgrid-name"></div><div class="n8ndispatch-vgrid-value"></div>'
+                + '<div class="n8ndispatch-vgrid-calc">' + (response.dateOffset ? calculationHelpHtml(true) : '') + '</div>'
+                + '</div></div>';
+
+            html = '<div class="n8ndispatch-vgrid">' + variableGridHeadHtml() + helpRow + html + '</div>';
         }
 
-        if (html && response.dateOffset && 0 === mQuery('.n8ndispatch-var-offset-help').not($container.find('.n8ndispatch-var-offset-help')).length) {
+        if (html && !grid && response.dateOffset && 0 === mQuery('.n8ndispatch-var-offset-help').not($container.find('.n8ndispatch-var-offset-help')).length) {
             html = calculationHelpHtml() + html;
         }
 

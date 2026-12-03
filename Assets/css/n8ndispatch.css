@@ -654,9 +654,11 @@ a[data-n8n-status-action]:hover * {
     min-width: 0;
     margin: 0 8px 0 0;
 }
-.n8ndispatch-vgrid-name { flex: 0 1 calc(33.3333% - 8px); overflow-wrap: anywhere; }
+.n8ndispatch-vgrid-name { flex: 0 1 calc(25% - 8px); overflow-wrap: anywhere; }
 .n8ndispatch-vgrid-value { flex: 1 1 0; }
-.n8ndispatch-vgrid-calc { flex: 0 1 calc(25% - 8px); }
+.n8ndispatch-vgrid-calc { flex: 0 1 calc(33.3333% - 8px); }
+.n8ndispatch-vgrid-calc .n8ndispatch-var-offset-help { margin: 0; padding: 8px 10px; font-size: 12px; }
+.n8ndispatch-vgrid-calc .n8ndispatch-var-offset-help ul { margin: 0; padding-left: 16px; }
 .n8ndispatch-vgrid-value > .form-control,
 .n8ndispatch-vgrid-value .n8ndispatch-var-custom-object > .form-control {
     margin-bottom: 8px;
