@@ -670,3 +670,7 @@ a[data-n8n-status-action]:hover * {
 .n8ndispatch-vgrid-calc .n8ndispatch-var-offset {
     margin-top: 0;
 }
+.n8ndispatch-vgrid-head.n8ndispatch-vgrid-sticky {
+    position: fixed;
+    z-index: 900;
+}

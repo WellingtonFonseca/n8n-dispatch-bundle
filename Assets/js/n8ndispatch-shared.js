@@ -507,6 +507,43 @@
         $container.html(html);
         syncHiddenField($container, $hidden);
         wireVariableRowEvents($container, $hidden, response.customObjects);
+
+        if (grid && !stickyBound) {
+            stickyBound = true;
+            window.addEventListener('scroll', gridStickyUpdate, true);
+            window.addEventListener('resize', gridStickyUpdate);
+        }
+
+        gridStickyUpdate();
+    }
+
+    var stickyBound = false;
+
+    // The grid header of the email tab stays fixed under the top bar while the rows are on screen (as the segment filters
+    // header does); when the last row reaches it, it stops above that row and leaves with it.
+    function gridStickyUpdate() {
+        var $sticky = mQuery('.n8ndispatch-vgrid-sticky');
+        var $grid   = mQuery('.n8ndispatch-vgrid:visible').first();
+        var bar     = document.querySelector('.navbar-fixed-top, #app-header, header.app-header, .app-header');
+        var top     = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 48);
+        var head    = $grid.children('.n8ndispatch-vgrid-head')[0];
+        var last    = $grid.children('.n8ndispatch-vgrid-row').last()[0];
+
+        if (!head || !last || head.getBoundingClientRect().top >= top || last.getBoundingClientRect().bottom <= top) {
+            $sticky.remove();
+            return;
+        }
+
+        if (!$sticky.length) {
+            $sticky = mQuery(head).clone().addClass('n8ndispatch-vgrid-sticky').appendTo('body');
+        }
+
+        var box = $grid[0].getBoundingClientRect();
+        $sticky.css({
+            left:  box.left + 'px',
+            width: box.width + 'px',
+            top:   Math.min(top, last.getBoundingClientRect().top - $sticky.outerHeight()) + 'px',
+        });
     }
 
     function clearVariables($anchorField) {
