@@ -16,6 +16,7 @@ use MauticPlugin\N8nDispatchBundle\Model\SmsTemplateModel;
 use MauticPlugin\N8nDispatchBundle\N8nDispatchEvents;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Resolver\VariableResolver;
+use MauticPlugin\N8nDispatchBundle\Service\Alert\SmsAccountAlert;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFailureReasons;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderOutcome;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway;
@@ -76,6 +77,7 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
         DispatchFailureReasons $failureReasons,
         private SmsProviderGateway $providerGateway,
         ?StatusTracker $statusTracker = null,
+        private ?SmsAccountAlert $accountAlert = null,
     ) {
         parent::__construct($integrationHelper, $httpClient, $logger, $variableResolver, $dncModel, $failureReasons, $statusTracker);
     }
@@ -164,7 +166,7 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
      */
     protected function dispatchThroughProvider(PendingEvent $event, LeadEventLog $log, Lead $contact, Campaign $campaign, string $status, array $step, string $phone, array $variables): void
     {
-        $request = $this->providerRequest($contact, $phone, $step, $variables, $campaign->getId(), $event->getEvent()->getId());
+        $request = $this->providerRequest($contact, $phone, $step, $variables, $campaign->getId(), $event->getEvent()->getId(), $log->getId());
 
         $result = '' === trim($request->text)
             ? SmsSendResult::refused('The SMS text is empty.')
@@ -178,6 +180,10 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
             return;
         }
 
+        if ($result->accountError) {
+            $this->accountAlert?->raise($request->numberId, (string) $result->code, (string) $result->error, $log);
+        }
+
         $event->fail($log, $this->failureReasons->reason((string) $result->error));
     }
 
@@ -185,7 +191,7 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
      * @param array<string, mixed>  $step
      * @param array<string, string> $variables
      */
-    private function providerRequest(Lead $contact, string $phone, array $step, array $variables, ?int $campaignId, ?int $campaignEventId): SmsSendRequest
+    private function providerRequest(Lead $contact, string $phone, array $step, array $variables, ?int $campaignId, ?int $campaignEventId, ?int $logId = null): SmsSendRequest
     {
         return new SmsSendRequest(
             contactId: (int) $contact->getId(),
@@ -194,6 +200,7 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
             numberId: (int) $step['numberId'],
             campaignId: $campaignId,
             campaignEventId: $campaignEventId,
+            logId: $logId,
         );
     }
 

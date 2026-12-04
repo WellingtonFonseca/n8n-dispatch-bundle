@@ -10,6 +10,7 @@ use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use MauticPlugin\N8nDispatchBundle\Entity\SmsTemplate;
 use MauticPlugin\N8nDispatchBundle\Service\Alert\ResendFailedAlert;
+use MauticPlugin\N8nDispatchBundle\Service\Alert\SmsAccountAlert;
 use MauticPlugin\N8nDispatchBundle\Service\CoreFailedLog;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFailureReasons;
 use MauticPlugin\N8nDispatchBundle\Service\ResendVariables;
@@ -34,6 +35,7 @@ class ProviderResender
         private readonly TranslatorInterface $translator,
         private readonly ?ResendVariables $resendVariables = null,
         private readonly ?ResendFailedAlert $failedAlert = null,
+        private readonly ?SmsAccountAlert $accountAlert = null,
     ) {
     }
 
@@ -47,8 +49,8 @@ class ProviderResender
     {
         $metadata = $log->getMetadata();
 
-        if (HsmProviderOutcome::FAILED !== HsmProviderOutcome::outcomeOf($metadata)) {
-            return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.provider_not_refused');
+        if (!HsmProviderOutcome::canResend($metadata)) {
+            return $this->result(false, HsmProviderOutcome::deliveryFailed($metadata) ? 'mautic.n8ndispatch.dispatch.resend.permanent_error' : 'mautic.n8ndispatch.dispatch.resend.provider_not_refused');
         }
 
         if (SmsTemplate::PROVIDER_INFOBIP === ($metadata['n8ndispatch']['mode'] ?? null)) {
@@ -96,7 +98,7 @@ class ProviderResender
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.provider_not_available');
         }
 
-        $request = SmsSendRequest::fromArray((array) ($metadata['n8ndispatch']['request'] ?? []), $log->getEvent()->getCampaign()->getId(), $log->getEvent()->getId());
+        $request = SmsSendRequest::fromArray((array) ($metadata['n8ndispatch']['request'] ?? []), $log->getEvent()->getCampaign()->getId(), $log->getEvent()->getId())?->withLogId($log->getId());
 
         if (null === $request) {
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.no_body');
@@ -124,6 +126,10 @@ class ProviderResender
 
         $reason = $this->failureReasons->reason((string) $result->error);
         $this->failedAlert?->raise($log, 'sms', $reason, $userEmail);
+
+        if ($result->accountError) {
+            $this->accountAlert?->raise($request->numberId, (string) $result->code, (string) $result->error, $log);
+        }
 
         return $this->failed($reason);
     }

@@ -101,6 +101,27 @@ class DispatchCallback
     }
 
     /**
+     * A delivery report the provider pushed for an SMS (no tracking row: nothing is polled). ref = the provider's message id.
+     * Outcome is a DispatchTracking::OUTCOME_*; message {"message": <text>}.
+     *
+     * @param array<string, mixed> $body
+     */
+    public static function createReport(int $campaignLogId, string $refType, string $refValue, string $outcome, mixed $message, array $body, \DateTimeInterface $now): self
+    {
+        $report = new self();
+        $report->kind          = self::KIND_CALLBACK;
+        $report->campaignLogId = $campaignLogId;
+        $report->refType       = $refType;
+        $report->refValue      = $refValue;
+        $report->setOutcome($outcome);
+        $report->setMessage($message);
+        $report->bodyJson = [] === $body ? null : $body;
+        $report->setReceivedAt($now);
+
+        return $report;
+    }
+
+    /**
      * An attempt to send to n8n: accepted ($accepted) or refused, with the ref
      * (the id n8n returned, when it returned one). What is kept of the call is
      * only n8n's answer ($response, decoded JSON or plain text) and, for a

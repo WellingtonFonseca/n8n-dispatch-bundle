@@ -87,6 +87,11 @@ return function (ContainerConfigurator $configurator): void {
     $services->set($smsGateway);
     $services->alias(MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway::class, $smsGateway);
 
+    // The delivery reports Infobip posts to its plugin's webhook are applied to the dispatch log by this subscriber: also only where the plugin exists.
+    if (MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipSmsGateway::class === $smsGateway) {
+        $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipReportSubscriber::class);
+    }
+
     // Mautic's standard CRUD controller (Controller/SmsTemplateController.php,
     // Controller/HsmTemplateController.php) resolves its model by the
     // 'mautic.<bundle>.model.<name>' id convention.

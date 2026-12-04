@@ -22,7 +22,7 @@ use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderOutcome;
  * read from there and its name looked up in one query per channel for the
  * whole page.
  *
- * @phpstan-type DispatchRow array{id: int, channel: string, dispatchedAt: ?\DateTimeImmutable, campaignId: int, campaignName: string, stepStatus: ?string, templateName: string, templateRoute: array{name: string, params: array<string, int|string>}|null, contactId: int, contactEmail: string, contactName: string, failed: bool, mauticState: ?string, providerState: ?string, metadata: array<string, mixed>}
+ * @phpstan-type DispatchRow array{id: int, channel: string, dispatchedAt: ?\DateTimeImmutable, campaignId: int, campaignName: string, stepStatus: ?string, templateName: string, templateRoute: array{name: string, params: array<string, int|string>}|null, contactId: int, contactEmail: string, contactName: string, failed: bool, mauticState: ?string, providerState: ?string, providerResend: bool, metadata: array<string, mixed>}
  */
 class DispatchListReader
 {
@@ -247,7 +247,8 @@ class DispatchListReader
                 'contactName'   => self::contactName($row['firstname'], $row['lastname'], $row['email'], (int) $row['lead_id']),
                 'failed'        => DispatchResender::isFailed($metadata[$i]),
                 'mauticState'   => $mauticStates[$i] ?? null,
-                'providerState' => HsmProviderOutcome::outcomeOf($metadata[$i]),
+                'providerState' => HsmProviderOutcome::shownOutcomeOf($metadata[$i]),
+                'providerResend' => HsmProviderOutcome::canResend($metadata[$i]),
                 'metadata'      => $metadata[$i],
             ];
         }
@@ -488,7 +489,7 @@ class DispatchListReader
             return DispatchFilters::mauticStatusOf($metadata, $mauticState);
         }
 
-        $providerOutcome = HsmProviderOutcome::outcomeOf($metadata);
+        $providerOutcome = HsmProviderOutcome::shownOutcomeOf($metadata);
 
         if (null !== $providerOutcome) {
             return DispatchFilters::providerStatusOf($metadata, $providerOutcome);

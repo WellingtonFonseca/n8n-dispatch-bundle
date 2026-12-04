@@ -138,7 +138,7 @@
                         {% set callbacks = item.mauticState is null ? n8ndispatch_status(item.metadata)|filter(c => c.refType != 'logSendHsmId') : [] %}
                         {# An Email sent through Mautic can be resent when its mailer refused it; one of n8n when its callback ended in error or the call was refused. #}
                         {# An HSM handed to another plugin is resent here only when that plugin refused it; a failure after its acceptance is resent in that plugin. #}
-                        {% set canResend = item.providerState is not null ? item.providerState == 'failed' : (item.mauticState is null ? (item.failed or callbacks|filter(c => c.outcome == 'error')|length > 0) : (item.failed and item.mauticState == 'failed')) %}
+                        {% set canResend = item.providerState is not null ? item.providerResend : (item.mauticState is null ? (item.failed or callbacks|filter(c => c.outcome == 'error')|length > 0) : (item.failed and item.mauticState == 'failed')) %}
                         <td>
                             <div class="input-group input-group-sm">
                                 <div class="ml-xs">

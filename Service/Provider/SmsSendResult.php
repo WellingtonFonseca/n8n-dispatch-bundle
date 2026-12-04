@@ -15,6 +15,10 @@ final class SmsSendResult
         public readonly ?int $httpStatus,
         public readonly ?string $error,
         public readonly ?string $response,
+        /** The provider's name for a refusal (e.g. REJECTED_NOT_ENOUGH_CREDITS), when it gave one. */
+        public readonly ?string $code = null,
+        /** The refusal is about the account (credit, limit, sender), not about this message. */
+        public readonly bool $accountError = false,
     ) {
     }
 
@@ -23,9 +27,9 @@ final class SmsSendResult
         return new self(true, $messageId, $httpStatus, null, $response);
     }
 
-    public static function refused(string $error, ?int $httpStatus = null, ?string $response = null): self
+    public static function refused(string $error, ?int $httpStatus = null, ?string $response = null, ?string $code = null, bool $accountError = false): self
     {
-        return new self(false, null, $httpStatus, $error, $response);
+        return new self(false, null, $httpStatus, $error, $response, $code, $accountError);
     }
 
     /**
@@ -39,6 +43,7 @@ final class SmsSendResult
             'http_status' => $this->httpStatus,
             'error'       => $this->error,
             'response'    => $this->response,
+            'code'        => $this->code,
         ];
     }
 }

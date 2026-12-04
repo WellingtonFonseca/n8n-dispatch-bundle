@@ -44,6 +44,59 @@ final class HsmProviderOutcome
         return in_array($outcome, [self::SENT, self::FAILED], true) ? $outcome : null;
     }
 
+    /** The delivery states of an SMS report that mean the message did not reach the phone. */
+    public const DELIVERY_FAILED_STATES = ['undelivered', 'expired', 'rejected'];
+
+    /**
+     * The delivery report of an SMS (written by Infobip's report subscriber): {state, group, status, error, permanent, kind,
+     * text_key, description, message_id, at}; null while there is none.
+     *
+     * @param array<string, mixed> $metadata
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function deliveryOf(array $metadata): ?array
+    {
+        $delivery = $metadata['n8ndispatch']['delivery'] ?? null;
+
+        return is_array($delivery) && is_string($delivery['state'] ?? null) ? $delivery : null;
+    }
+
+    /**
+     * @param array<string, mixed> $metadata
+     */
+    public static function deliveryFailed(array $metadata): bool
+    {
+        return in_array(self::deliveryOf($metadata)['state'] ?? null, self::DELIVERY_FAILED_STATES, true);
+    }
+
+    /**
+     * 'failed' also when the provider accepted the message and its report says it was not delivered; else outcomeOf().
+     *
+     * @param array<string, mixed> $metadata
+     */
+    public static function shownOutcomeOf(array $metadata): ?string
+    {
+        $outcome = self::outcomeOf($metadata);
+
+        return self::SENT === $outcome && self::deliveryFailed($metadata) ? self::FAILED : $outcome;
+    }
+
+    /**
+     * Resend is open for a message the provider refused, and for one it accepted but could not deliver for a TEMPORARY reason.
+     * A permanent delivery error (number does not exist, STOP, ...) is never resent.
+     *
+     * @param array<string, mixed> $metadata
+     */
+    public static function canResend(array $metadata): bool
+    {
+        if (self::FAILED === self::outcomeOf($metadata)) {
+            return true;
+        }
+
+        return self::deliveryFailed($metadata) && 'temporary' === (self::deliveryOf($metadata)['kind'] ?? null);
+    }
+
     /**
      * What the log keeps of a message handed to the provider: the request as the body and, once it was sent, the answer.
      *

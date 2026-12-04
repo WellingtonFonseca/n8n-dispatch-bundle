@@ -9,6 +9,7 @@ use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipErrorCodes;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendRequest;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendResult;
@@ -78,7 +79,7 @@ final class InfobipSmsGateway implements SmsProviderGateway
                 return SmsSendResult::refused(sprintf('The Infobip number #%d does not exist or is not published.', $request->numberId));
             }
 
-            $answer = $this->client->sendSms($number, $request->phone, $request->text);
+            $answer = $this->client->sendSms($number, $request->phone, $request->text, null !== $request->logId ? (string) $request->logId : null);
         } catch (\Throwable $e) {
             $this->logger->error('N8N Dispatch: the Infobip plugin failed while sending an SMS.', ['error' => $e->getMessage(), 'contact_id' => $request->contactId]);
 
@@ -89,7 +90,15 @@ final class InfobipSmsGateway implements SmsProviderGateway
             return SmsSendResult::accepted($answer['messageId'], $answer['status'], $answer['response']);
         }
 
-        return SmsSendResult::refused($answer['error'] ?? 'Infobip refused the message.', $answer['status'], $answer['response']);
+        $code = $answer['code'] ?? null;
+
+        return SmsSendResult::refused(
+            $answer['error'] ?? 'Infobip refused the message.',
+            $answer['status'],
+            $answer['response'],
+            $code,
+            null !== $code && InfobipErrorCodes::KIND_ACCOUNT === InfobipErrorCodes::kindOf($code),
+        );
     }
 
     private function integrationIsPublished(): bool

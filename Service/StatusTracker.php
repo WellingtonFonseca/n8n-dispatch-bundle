@@ -133,6 +133,17 @@ class StatusTracker
     }
 
     /**
+     * The delivery report of an SMS the provider pushed: one 'callback' entry on the log's history (no tracking row).
+     * $outcome is a DispatchTracking::OUTCOME_*; the entry keeps the whole $result as posted.
+     *
+     * @param array<string, mixed> $result
+     */
+    public function recordDelivery(int $campaignLogId, string $refType, string $messageId, string $outcome, mixed $message, array $result, ?\DateTimeImmutable $now = null): void
+    {
+        $this->callbacks->saveEntity(DispatchCallback::createReport($campaignLogId, $refType, $messageId, $outcome, $message, $result, $now ?? new \DateTimeImmutable()));
+    }
+
+    /**
      * Deletes the whole history: every tracking row and every entry. The
      * backfill's --reset, to rebuild it from the campaign logs.
      */

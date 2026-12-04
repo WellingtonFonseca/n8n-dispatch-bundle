@@ -17,7 +17,14 @@ final class SmsSendRequest
         public readonly int $numberId,
         public readonly ?int $campaignId,
         public readonly ?int $campaignEventId,
+        /** The campaign log of the dispatch: the provider sends it back with the delivery report. Not part of the body the log shows. */
+        public readonly ?int $logId = null,
     ) {
+    }
+
+    public function withLogId(?int $logId): self
+    {
+        return new self($this->contactId, $this->phone, $this->text, $this->numberId, $this->campaignId, $this->campaignEventId, $logId);
     }
 
     /**
