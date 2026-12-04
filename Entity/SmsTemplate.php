@@ -10,6 +10,7 @@ use Mautic\CoreBundle\Entity\FormEntity;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Entity\Validation\MappedVariables;
 use MauticPlugin\N8nDispatchBundle\Entity\Validation\NumericVariables;
+use MauticPlugin\N8nDispatchBundle\Entity\Validation\SmsProviderFields;
 use MauticPlugin\N8nDispatchBundle\Entity\Validation\SequentialVariables;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Mapping\ClassMetadata;
@@ -32,7 +33,9 @@ class SmsTemplate extends FormEntity
 {
     public const TABLE_NAME = 'n8n_dispatch_sms_templates';
 
-    public const PROVIDER_N8N = 'n8n';
+    // How the template is sent: through the n8n webhook, or through the Infobip plugin (infobipNumberId names one of its numbers).
+    public const PROVIDER_N8N     = 'n8n';
+    public const PROVIDER_INFOBIP = 'infobip';
 
     private ?int $id = null;
 
@@ -42,8 +45,11 @@ class SmsTemplate extends FormEntity
 
     private ?string $description = null;
 
-    // How the template is sent. Only n8n today; the other providers to come are added here and to the form's list.
     private string $provider = self::PROVIDER_N8N;
+
+    // Id of a number of the Infobip plugin (the "Router" of the form). A plain integer on purpose: no ORM association to a
+    // class that is missing on an instance without that plugin.
+    private ?int $infobipNumberId = null;
 
     private ?string $text = null;
 
@@ -98,6 +104,11 @@ class SmsTemplate extends FormEntity
             ->option('default', self::PROVIDER_N8N)
             ->build();
 
+        $builder->createField('infobipNumberId', 'integer')
+            ->columnName('infobip_number_id')
+            ->nullable()
+            ->build();
+
         $builder->addField('text', 'text');
 
         $builder->addNamedField('variablesJson', 'text', 'variables_json', true);
@@ -110,9 +121,11 @@ class SmsTemplate extends FormEntity
         ]));
 
         $metadata->addPropertyConstraint('provider', new Assert\Choice([
-            'choices' => [self::PROVIDER_N8N],
+            'choices' => [self::PROVIDER_N8N, self::PROVIDER_INFOBIP],
             'message' => 'mautic.n8ndispatch.smstemplate.error.provider_invalid',
         ]));
+
+        $metadata->addConstraint(new Assert\Callback([SmsProviderFields::class, 'validate']));
 
         $metadata->addPropertyConstraint('text', new Assert\NotBlank([
             'message' => 'mautic.core.value.required',
@@ -181,6 +194,24 @@ class SmsTemplate extends FormEntity
     {
         $this->isChanged('provider', $provider);
         $this->provider = $provider;
+
+        return $this;
+    }
+
+    public function usesInfobip(): bool
+    {
+        return self::PROVIDER_INFOBIP === $this->provider;
+    }
+
+    public function getInfobipNumberId(): ?int
+    {
+        return $this->infobipNumberId;
+    }
+
+    public function setInfobipNumberId(?int $infobipNumberId): self
+    {
+        $this->isChanged('infobipNumberId', $infobipNumberId);
+        $this->infobipNumberId = $infobipNumberId;
 
         return $this;
     }

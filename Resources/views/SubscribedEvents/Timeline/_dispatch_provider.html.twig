@@ -33,9 +33,16 @@
     {% endif %}
 
     {# The details table (rows of the dispatch from _dispatch_details), then the number and, once the plugin took the message, its id. #}
-    {% set rows = baseRows|merge([{label: 'mautic.n8ndispatch.timeline.provider.number'|trans, values: [n8ndispatch_hsm_number_label(n8n.request.whatsapp_number_id|default(0))]}]) %}
-    {% if n8n.wamid is defined and n8n.wamid %}
-        {% set rows = rows|merge([{label: 'mautic.n8ndispatch.timeline.provider.wamid'|trans, values: [n8n.wamid]}]) %}
+    {% if n8n.mode == 'infobip' %}
+        {% set rows = baseRows|merge([{label: 'mautic.n8ndispatch.timeline.provider.router'|trans, values: [n8ndispatch_sms_number_label(n8n.request.number_id|default(0))]}]) %}
+        {% if n8n.message_id is defined and n8n.message_id %}
+            {% set rows = rows|merge([{label: 'mautic.n8ndispatch.timeline.provider.message_id'|trans, values: [n8n.message_id]}]) %}
+        {% endif %}
+    {% else %}
+        {% set rows = baseRows|merge([{label: 'mautic.n8ndispatch.timeline.provider.number'|trans, values: [n8ndispatch_hsm_number_label(n8n.request.whatsapp_number_id|default(0))]}]) %}
+        {% if n8n.wamid is defined and n8n.wamid %}
+            {% set rows = rows|merge([{label: 'mautic.n8ndispatch.timeline.provider.wamid'|trans, values: [n8n.wamid]}]) %}
+        {% endif %}
     {% endif %}
     {% include '@N8nDispatch/SubscribedEvents/Timeline/_facts_table.html.twig' with {'title': 'mautic.n8ndispatch.timeline.details'|trans, 'rows': rows} only %}
 

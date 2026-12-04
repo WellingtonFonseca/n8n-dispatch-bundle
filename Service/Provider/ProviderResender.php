@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
+use MauticPlugin\N8nDispatchBundle\Entity\SmsTemplate;
 use MauticPlugin\N8nDispatchBundle\Service\Alert\ResendFailedAlert;
 use MauticPlugin\N8nDispatchBundle\Service\CoreFailedLog;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFailureReasons;
@@ -27,6 +28,7 @@ class ProviderResender
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly HsmProviderGateway $gateway,
+        private readonly SmsProviderGateway $smsGateway,
         private readonly DncModel $dncModel,
         private readonly DispatchFailureReasons $failureReasons,
         private readonly TranslatorInterface $translator,
@@ -47,6 +49,10 @@ class ProviderResender
 
         if (HsmProviderOutcome::FAILED !== HsmProviderOutcome::outcomeOf($metadata)) {
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.provider_not_refused');
+        }
+
+        if (SmsTemplate::PROVIDER_INFOBIP === ($metadata['n8ndispatch']['mode'] ?? null)) {
+            return $this->resendSms($log, $metadata, $note, $userEmail);
         }
 
         if (!$this->gateway->isAvailable()) {
@@ -75,6 +81,51 @@ class ProviderResender
         }
 
         return $this->sendAgain($log, $request, $note, $userEmail);
+    }
+
+    /**
+     * An SMS refused by Infobip, sent again as the log kept it (there are no variables to confirm: the text is final).
+     *
+     * @param array<string, mixed> $metadata
+     *
+     * @return array{ok: bool, message: string}
+     */
+    private function resendSms(LeadEventLog $log, array $metadata, string $note, ?string $userEmail): array
+    {
+        if (!$this->smsGateway->isAvailable()) {
+            return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.provider_not_available');
+        }
+
+        $request = SmsSendRequest::fromArray((array) ($metadata['n8ndispatch']['request'] ?? []), $log->getEvent()->getCampaign()->getId(), $log->getEvent()->getId());
+
+        if (null === $request) {
+            return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.no_body');
+        }
+
+        if (DoNotContact::IS_CONTACTABLE !== $this->dncModel->isContactable($log->getLead(), 'sms')) {
+            return $this->failed($this->failureReasons->translated(DispatchFailureReasons::DO_NOT_CONTACT, ['%channel%' => 'sms']));
+        }
+
+        $result = $this->smsGateway->send($request);
+
+        $log->setMetadata(HsmProviderOutcome::smsMetadataAfterResend($log->getMetadata(), $request, $result, $note));
+        $log->setDateTriggered(new \DateTime());
+
+        if ($result->accepted) {
+            CoreFailedLog::clear($this->em, $log);
+        }
+
+        $this->em->persist($log);
+        $this->em->flush();
+
+        if ($result->accepted) {
+            return $this->result(true, 'mautic.n8ndispatch.dispatch.resend.done');
+        }
+
+        $reason = $this->failureReasons->reason((string) $result->error);
+        $this->failedAlert?->raise($log, 'sms', $reason, $userEmail);
+
+        return $this->failed($reason);
     }
 
     private function sendAgain(LeadEventLog $log, HsmSendRequest $request, string $note, ?string $userEmail): array

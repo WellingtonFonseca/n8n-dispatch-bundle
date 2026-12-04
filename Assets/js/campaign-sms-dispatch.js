@@ -88,6 +88,12 @@
         renderSmsVariables($el);
     };
 
+    // Shows the Router select only while the template is sent through Infobip. Also the provider select's data-onload-callback,
+    // so the page opens in the right state.
+    Mautic.n8nDispatchOnSmsProviderChange = function (el) {
+        mQuery('#n8ndispatch-sms-number-box').toggle('infobip' === mQuery(el).val());
+    };
+
     // Debounced: unlike the Email picker's plain onchange, this fires on
     // every keystroke/paste in the textarea, so re-scanning the pasted
     // text on every single one would spam the AJAX endpoint.

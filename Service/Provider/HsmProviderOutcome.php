@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace MauticPlugin\N8nDispatchBundle\Service\Provider;
 
 use MauticPlugin\N8nDispatchBundle\Entity\HsmTemplate;
+use MauticPlugin\N8nDispatchBundle\Entity\SmsTemplate;
 
 /**
- * What the log of an HSM step says about a message handed to another plugin (its 'n8ndispatch' card, written by
- * HsmCampaignTriggerSubscriber): whether it is one, and how our part ended. Nothing here reads that plugin: what happens to the
+ * What the log of an HSM or SMS step says about a message handed to another plugin (its 'n8ndispatch' card, written by
+ * HsmCampaignTriggerSubscriber or SmsCampaignTriggerSubscriber; modes dialoghsm and infobip): whether it is one, and how our part ended. Nothing here reads that plugin: what happens to the
  * message after it accepted it is its own to show.
  */
 final class HsmProviderOutcome
@@ -23,7 +24,7 @@ final class HsmProviderOutcome
     {
         $card = $metadata['n8ndispatch'] ?? null;
 
-        return is_array($card) && HsmTemplate::PROVIDER_DIALOGHSM === ($card['mode'] ?? null);
+        return is_array($card) && in_array($card['mode'] ?? null, [HsmTemplate::PROVIDER_DIALOGHSM, SmsTemplate::PROVIDER_INFOBIP], true);
     }
 
     /**
@@ -60,6 +61,22 @@ final class HsmProviderOutcome
     }
 
     /**
+     * What the log keeps of an SMS handed to the provider: the request as the body and, once it was sent, the answer.
+     *
+     * @return array<string, mixed>
+     */
+    public static function smsCard(SmsSendRequest $request, string $status, ?SmsSendResult $result): array
+    {
+        $card = ['mode' => SmsTemplate::PROVIDER_INFOBIP, 'status' => $status, 'request' => $request->toArray()];
+
+        if (null !== $result) {
+            $card += ['outcome' => $result->accepted ? self::SENT : self::FAILED, 'message_id' => $result->messageId, 'result' => $result->toArray()];
+        }
+
+        return $card;
+    }
+
+    /**
      * The metadata of the log after a resend: the new card in place of the old one, the failure marks of the first send gone,
      * the note (who resent it and when) kept so the card says it; a refused resend marks the log failed again.
      *
@@ -69,14 +86,37 @@ final class HsmProviderOutcome
      */
     public static function metadataAfterResend(array $old, HsmSendRequest $request, HsmSendResult $result, string $note): array
     {
+        return self::afterResend($old, self::card($request, 'production', $result), $result->accepted, (string) $result->error, $note);
+    }
+
+    /**
+     * Same as metadataAfterResend() for an SMS.
+     *
+     * @param array<string, mixed> $old
+     *
+     * @return array<string, mixed>
+     */
+    public static function smsMetadataAfterResend(array $old, SmsSendRequest $request, SmsSendResult $result, string $note): array
+    {
+        return self::afterResend($old, self::smsCard($request, 'production', $result), $result->accepted, (string) $result->error, $note);
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $card
+     *
+     * @return array<string, mixed>
+     */
+    private static function afterResend(array $old, array $card, bool $accepted, string $error, string $note): array
+    {
         $new = array_diff_key($old, array_flip(['errors', 'failed', 'reason', 'n8ndispatch_resend']));
 
-        $new['n8ndispatch']        = self::card($request, 'production', $result);
+        $new['n8ndispatch']        = $card;
         $new['n8ndispatch_resend'] = $note;
 
-        if (!$result->accepted) {
+        if (!$accepted) {
             $new['failed'] = 1;
-            $new['reason'] = (string) $result->error;
+            $new['reason'] = $error;
         }
 
         return $new;

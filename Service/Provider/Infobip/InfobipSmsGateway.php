@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Mautic\PluginBundle\Helper\IntegrationHelper;
+use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
+use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendRequest;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendResult;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The gateway of an instance that has the Infobip plugin. It is the only class of this plugin that names that plugin's
+ * classes, and Config/services.php registers it only where they exist (the folder is also kept out of the automatic
+ * service loading).
+ *
+ * "Available" = its integration is published. The numbers are the published ones of its own table, read through Doctrine;
+ * the HTTP call is InfobipClient::sendSms(), so Infobip's protocol and key stay in that plugin.
+ */
+final class InfobipSmsGateway implements SmsProviderGateway
+{
+    private ?bool $available = null;
+
+    public function __construct(
+        private readonly IntegrationHelper $integrations,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly InfobipClient $client,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->available ??= $this->integrationIsPublished();
+    }
+
+    public function numbers(): array
+    {
+        if (!$this->isAvailable()) {
+            return [];
+        }
+
+        $numbers = [];
+
+        foreach ($this->entityManager->getRepository(InfobipNumber::class)->findBy(['isPublished' => true], ['name' => 'ASC']) as $number) {
+            $numbers[(int) $number->getId()] = (string) $number->getName();
+        }
+
+        return $numbers;
+    }
+
+    public function numberName(int $id): ?string
+    {
+        if (!$this->isAvailable()) {
+            return null;
+        }
+
+        $number = $this->entityManager->getRepository(InfobipNumber::class)->find($id);
+
+        return null !== $number && $number->getIsPublished() ? (string) $number->getName() : null;
+    }
+
+    public function send(SmsSendRequest $request): SmsSendResult
+    {
+        if (!$this->isAvailable()) {
+            return SmsSendResult::refused('The Infobip plugin is not available on this instance.');
+        }
+
+        try {
+            $number = $this->entityManager->getRepository(InfobipNumber::class)->find($request->numberId);
+
+            if (null === $number || !$number->getIsPublished()) {
+                return SmsSendResult::refused(sprintf('The Infobip number #%d does not exist or is not published.', $request->numberId));
+            }
+
+            $answer = $this->client->sendSms($number, $request->phone, $request->text);
+        } catch (\Throwable $e) {
+            $this->logger->error('N8N Dispatch: the Infobip plugin failed while sending an SMS.', ['error' => $e->getMessage(), 'contact_id' => $request->contactId]);
+
+            return SmsSendResult::refused($e->getMessage());
+        }
+
+        if ($answer['accepted']) {
+            return SmsSendResult::accepted($answer['messageId'], $answer['status'], $answer['response']);
+        }
+
+        return SmsSendResult::refused($answer['error'] ?? 'Infobip refused the message.', $answer['status'], $answer['response']);
+    }
+
+    private function integrationIsPublished(): bool
+    {
+        $integration = $this->integrations->getIntegrationObject(MauticInfobipIntegration::NAME);
+
+        return false !== $integration && null !== $integration && (bool) $integration->getIntegrationSettings()->getIsPublished();
+    }
+}

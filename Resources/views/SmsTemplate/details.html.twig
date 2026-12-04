@@ -39,6 +39,12 @@
                 <td width="20%"><span class="fw-b textTitle">{{ 'mautic.n8ndispatch.smstemplate.provider.label'|trans }}</span></td>
                 <td>{{ ('mautic.n8ndispatch.smstemplate.provider.' ~ entity.provider)|trans }}</td>
             </tr>
+            {% if entity.usesInfobip %}
+                <tr>
+                    <td width="20%"><span class="fw-b textTitle">{{ 'mautic.n8ndispatch.smstemplate.infobip_number.label'|trans }}</span></td>
+                    <td>{{ n8ndispatch_sms_number_label(entity.infobipNumberId|default(0)) }}</td>
+                </tr>
+            {% endif %}
             <tr>
                 <td width="20%"><span class="fw-b textTitle">{{ 'mautic.n8ndispatch.template.details.text'|trans }}</span></td>
                 <td><pre class="n8ndispatch-timeline-json n8ndispatch-callback-message mb-0">{{ entity.text }}</pre></td>

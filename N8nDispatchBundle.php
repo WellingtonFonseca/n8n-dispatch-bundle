@@ -88,6 +88,11 @@ class N8nDispatchBundle extends PluginBundleBase
             );
         }
 
+        // 0.23.0: the Infobip number (Router) of an SMS template sent through the Infobip plugin.
+        if ($installedSchema instanceof Schema && $installedSchema->hasTable(SmsTemplate::TABLE_NAME) && !$installedSchema->getTable(SmsTemplate::TABLE_NAME)->hasColumn('infobip_number_id')) {
+            $factory->getDatabase()->executeQuery('ALTER TABLE '.SmsTemplate::TABLE_NAME.' ADD COLUMN infobip_number_id INT NULL');
+        }
+
         // 0.17.0: how an Email of a campaign step is sent. Existing emails stay on n8n.
         if ($installedSchema instanceof Schema && $installedSchema->hasTable(EmailVariables::TABLE_NAME) && !$installedSchema->getTable(EmailVariables::TABLE_NAME)->hasColumn('provider')) {
             $factory->getDatabase()->executeQuery(

@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\EventListener;
 
+use Mautic\CampaignBundle\Entity\Campaign;
+use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\CampaignBundle\Event\PendingEvent;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\N8nDispatchBundle\Entity\DispatchTracking;
+use MauticPlugin\N8nDispatchBundle\Entity\SmsTemplate;
 use MauticPlugin\N8nDispatchBundle\Model\SmsTemplateModel;
 use MauticPlugin\N8nDispatchBundle\N8nDispatchEvents;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Resolver\VariableResolver;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFailureReasons;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderOutcome;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendRequest;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendResult;
 use MauticPlugin\N8nDispatchBundle\Service\StatusTracker;
 use MauticPlugin\N8nDispatchBundle\Service\TemplateVariableScanner;
 use Psr\Log\LoggerInterface;
@@ -67,6 +74,7 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
         DncModel $dncModel,
         private SmsTemplateModel $smsTemplateModel,
         DispatchFailureReasons $failureReasons,
+        private SmsProviderGateway $providerGateway,
         ?StatusTracker $statusTracker = null,
     ) {
         parent::__construct($integrationHelper, $httpClient, $logger, $variableResolver, $dncModel, $failureReasons, $statusTracker);
@@ -120,6 +128,8 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
         $variablesJson = (string) ($config['variablesJson'] ?? '{}');
         $templateId    = (int) ($config['smsTemplate'] ?? 0);
         $language      = LocaleConventions::DEFAULT_LOCALE;
+        $provider      = SmsTemplate::PROVIDER_N8N;
+        $numberId      = null;
 
         if ($templateId > 0) {
             $template = $this->smsTemplateModel->getEntity($templateId);
@@ -136,13 +146,64 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
             $text          = (string) $template->getText();
             $variablesJson = (string) ($template->getVariablesJson() ?? '{}');
             $language      = $template->getLanguage();
+            $provider      = $template->getProvider();
+            $numberId      = $template->getInfobipNumberId();
         }
 
-        return ['text' => $text, 'variablesJson' => $variablesJson, 'language' => $language];
+        return ['text' => $text, 'variablesJson' => $variablesJson, 'language' => $language, 'provider' => $provider, 'numberId' => $numberId];
+    }
+
+    protected function sendsThroughProvider(array $step): bool
+    {
+        return SmsTemplate::PROVIDER_INFOBIP === $step['provider'];
+    }
+
+    /**
+     * Infobip takes the SMS through its plugin: our part ends at its answer (delivery reports are not tracked). A message it
+     * refuses fails this contact with its reason.
+     */
+    protected function dispatchThroughProvider(PendingEvent $event, LeadEventLog $log, Lead $contact, Campaign $campaign, string $status, array $step, string $phone, array $variables): void
+    {
+        $request = $this->providerRequest($contact, $phone, $step, $variables, $campaign->getId(), $event->getEvent()->getId());
+
+        $result = '' === trim($request->text)
+            ? SmsSendResult::refused('The SMS text is empty.')
+            : $this->providerGateway->send($request);
+
+        $log->appendToMetadata(['n8ndispatch' => HsmProviderOutcome::smsCard($request, $status, $result)]);
+
+        if ($result->accepted) {
+            $event->pass($log);
+
+            return;
+        }
+
+        $event->fail($log, $this->failureReasons->reason((string) $result->error));
+    }
+
+    /**
+     * @param array<string, mixed>  $step
+     * @param array<string, string> $variables
+     */
+    private function providerRequest(Lead $contact, string $phone, array $step, array $variables, ?int $campaignId, ?int $campaignEventId): SmsSendRequest
+    {
+        return new SmsSendRequest(
+            contactId: (int) $contact->getId(),
+            phone: SmsSendRequest::digitsOf($phone),
+            text: TemplateVariableScanner::fill($step['text'], $variables),
+            numberId: (int) $step['numberId'],
+            campaignId: $campaignId,
+            campaignEventId: $campaignEventId,
+        );
     }
 
     protected function buildPayload(Lead $contact, string $phone, string $status, array $step, array $variables): array
     {
+        // Test and paused steps show what would go to the provider, in the shape a real send leaves on the log.
+        if ($this->sendsThroughProvider($step)) {
+            return HsmProviderOutcome::smsCard($this->providerRequest($contact, $phone, $step, $variables, null, null), $status, null);
+        }
+
         return [
             'contact_id'                     => $contact->getId(),
             'contact_email'                  => $contact->getEmail(),

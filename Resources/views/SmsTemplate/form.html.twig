@@ -122,6 +122,9 @@
                                 <div class="col-xs-4">
                                     {{ form_row(form.provider) }}
                                 </div>
+                                <div class="col-xs-4" id="n8ndispatch-sms-number-box"{% if form.provider.vars.value != 'infobip' %} style="display: none;"{% endif %}>
+                                    {{ form_row(form.infobipNumberId) }}
+                                </div>
                             </div>
                             {# The .row wrapper matters: campaign-sms-dispatch.js
                                inserts the variable-source rows right after the

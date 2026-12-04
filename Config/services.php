@@ -25,6 +25,10 @@ return function (ContainerConfigurator $configurator): void {
         // Values made with `new` at the moment of a send, not services: their constructors take plain values.
         'Service/Provider/HsmSendRequest.php',
         'Service/Provider/HsmSendResult.php',
+        // Same for the SMS; Service/Provider/Infobip/ names the Infobip plugin's classes: registered below only where they exist.
+        'Service/Provider/Infobip',
+        'Service/Provider/SmsSendRequest.php',
+        'Service/Provider/SmsSendResult.php',
     ];
 
     $services->load('MauticPlugin\\N8nDispatchBundle\\', '../')
@@ -74,6 +78,14 @@ return function (ContainerConfigurator $configurator): void {
 
     $services->set($gateway);
     $services->alias(MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway::class, $gateway);
+
+    // The Infobip plugin is optional too: same rule for the SMS gateway.
+    $smsGateway = class_exists('MauticPlugin\\MauticInfobipBundle\\Integration\\MauticInfobipIntegration')
+        ? MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipSmsGateway::class
+        : MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway::class;
+
+    $services->set($smsGateway);
+    $services->alias(MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway::class, $smsGateway);
 
     // Mautic's standard CRUD controller (Controller/SmsTemplateController.php,
     // Controller/HsmTemplateController.php) resolves its model by the

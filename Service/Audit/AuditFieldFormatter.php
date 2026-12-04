@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MauticPlugin\N8nDispatchBundle\Service\Audit;
 
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderPolicy;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderPolicy;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -25,6 +26,7 @@ class AuditFieldFormatter
         'type'               => 'mautic.n8ndispatch.campaign.event.hsm.type',
         'cards'              => 'mautic.n8ndispatch.hsmtemplate.cards.label',
         'whatsappNumberId'   => 'mautic.n8ndispatch.timeline.provider.number',
+        'infobipNumberId'    => 'mautic.n8ndispatch.smstemplate.infobip_number.label',
         'variablesJson'      => 'mautic.n8ndispatch.template.details.variables',
     ];
 
@@ -37,6 +39,7 @@ class AuditFieldFormatter
     public function __construct(
         private readonly TranslatorInterface $translator,
         private readonly HsmProviderPolicy $policy,
+        private readonly SmsProviderPolicy $smsPolicy,
     ) {
     }
 
@@ -57,6 +60,7 @@ class AuditFieldFormatter
             'provider' === $field                                  => $this->translatedOr('mautic.n8ndispatch.'.$kind.'.provider.'.$stored, $stored),
             'type' === $field && 'hsmtemplate' === $kind           => $this->translatedOr('mautic.n8ndispatch.hsmtemplate.type.'.$stored, $stored),
             'whatsappNumberId' === $field && ctype_digit($stored)  => $this->policy->numberLabel((int) $stored, $this->translator->trans('mautic.n8ndispatch.hsmtemplate.number.missing')),
+            'infobipNumberId' === $field && ctype_digit($stored)   => $this->smsPolicy->numberLabel((int) $stored, $this->translator->trans('mautic.n8ndispatch.smstemplate.infobip_number.missing')),
             default                                                => $stored,
         };
     }
