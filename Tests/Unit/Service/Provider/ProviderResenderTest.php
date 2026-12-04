@@ -17,6 +17,7 @@ use MauticPlugin\N8nDispatchBundle\Service\DispatchFailureReasons;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendRequest;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendResult;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\ProviderResender;
 use MauticPlugin\N8nDispatchBundle\Service\ResendVariables;
 use MauticPlugin\N8nDispatchBundle\Tests\Unit\EventListener\EnUsTranslator;
@@ -85,7 +86,7 @@ class ProviderResenderTest extends TestCase
         $dnc->method('isContactable')->willReturn($contactable);
         $em = $this->createMock(EntityManagerInterface::class);
 
-        $resender = new ProviderResender($em, $gateway, $dnc, new DispatchFailureReasons(new EnUsTranslator()), new EnUsTranslator(), $this->form, $this->alert);
+        $resender = new ProviderResender($em, $gateway, new NullSmsProviderGateway(), $dnc, new DispatchFailureReasons(new EnUsTranslator()), new EnUsTranslator(), $this->form, $this->alert);
 
         return [$resender, $log, $gateway, $em];
     }

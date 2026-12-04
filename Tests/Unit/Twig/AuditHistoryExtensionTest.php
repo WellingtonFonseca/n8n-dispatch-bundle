@@ -8,6 +8,8 @@ use Mautic\CoreBundle\Model\AuditLogModel;
 use MauticPlugin\N8nDispatchBundle\Service\Audit\AuditFieldFormatter;
 use MauticPlugin\N8nDispatchBundle\Service\Audit\TemplateAuditLog;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderPolicy;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderPolicy;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\NullHsmProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Twig\AuditHistoryExtension;
 use PHPUnit\Framework\Attributes\Group;
@@ -24,7 +26,7 @@ class AuditHistoryExtensionTest extends TestCase
         $translator = $this->createMock(TranslatorInterface::class);
         $translator->method('trans')->willReturnCallback(static fn (string $key): string => 'T:'.$key);
 
-        return new AuditHistoryExtension($model, new AuditFieldFormatter($translator, new HsmProviderPolicy(new NullHsmProviderGateway())));
+        return new AuditHistoryExtension($model, new AuditFieldFormatter($translator, new HsmProviderPolicy(new NullHsmProviderGateway()), new SmsProviderPolicy(new NullSmsProviderGateway())));
     }
 
     public function testTheFunctionIsRegistered(): void

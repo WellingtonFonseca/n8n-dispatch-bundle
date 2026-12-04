@@ -21,6 +21,7 @@ use MauticPlugin\N8nDispatchBundle\Integration\N8nDispatchIntegration;
 use MauticPlugin\N8nDispatchBundle\Model\SmsTemplateModel;
 use MauticPlugin\N8nDispatchBundle\Resolver\VariableResolver;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFailureReasons;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\StatusTracker;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -74,6 +75,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
             $this->dncModel,
             $this->smsTemplateModel,
             new DispatchFailureReasons(new EnUsTranslator()),
+            new NullSmsProviderGateway(),
             $this->statusTracker,
         );
 
@@ -228,6 +230,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
             $this->dncModel,
             $this->smsTemplateModel,
             new DispatchFailureReasons(new EnUsTranslator()),
+        new NullSmsProviderGateway(),
         );
 
         $this->httpClient->expects($this->never())->method('request');
@@ -413,6 +416,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
             $this->dncModel,
             $this->smsTemplateModel,
             new DispatchFailureReasons(new EnUsTranslator()),
+        new NullSmsProviderGateway(),
         );
 
         // Leftover inline 'text' from before the template was picked must
@@ -452,6 +456,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
             $this->dncModel,
             $this->smsTemplateModel,
             new DispatchFailureReasons(new EnUsTranslator()),
+        new NullSmsProviderGateway(),
         );
 
         $pendingEvent = $this->buildPendingEvent(['smsTemplate' => '7', 'status' => 'test']);
@@ -512,6 +517,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
             $this->dncModel,
             $this->smsTemplateModel,
             new DispatchFailureReasons(new EnUsTranslator()),
+        new NullSmsProviderGateway(),
         );
 
         $pendingEvent = $this->buildPendingEvent(['text' => 'Hi {{foo}}', 'status' => 'test']);
@@ -545,6 +551,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
             $this->dncModel,
             $this->smsTemplateModel,
             new DispatchFailureReasons(new EnUsTranslator()),
+        new NullSmsProviderGateway(),
         );
 
         $pendingEvent = $this->buildPendingEvent(['smsTemplate' => '7', 'status' => 'test']);
@@ -660,7 +667,7 @@ class SmsCampaignTriggerSubscriberTest extends TestCase
         $resolver->expects($this->once())->method('resolveAll')
             ->with(['nome' => ['source' => 'contact', 'field' => 'firstname']], $this->anything(), $this->anything(), ', ', $this->anything())
             ->willReturn([]);
-        $subscriber = new SmsCampaignTriggerSubscriber($this->integrationHelper, $this->httpClient, $this->logger, $resolver, $this->dncModel, $this->smsTemplateModel, new DispatchFailureReasons(new EnUsTranslator()), $this->statusTracker);
+        $subscriber = new SmsCampaignTriggerSubscriber($this->integrationHelper, $this->httpClient, $this->logger, $resolver, $this->dncModel, $this->smsTemplateModel, new DispatchFailureReasons(new EnUsTranslator()), new NullSmsProviderGateway(), $this->statusTracker);
 
         $subscriber->onSmsSend($this->buildPendingEvent(['text' => 't', 'status' => 'test', 'variablesJson' => '{"nome":{"source":"contact","field":"firstname"}}']));
     }

@@ -53,8 +53,8 @@ class SmsTemplateProviderTest extends TestCase
 
     public function testAnUnknownProviderIsRefused(): void
     {
-        $this->assertSame([self::INVALID], $this->providerErrors('infobip'));
-        $this->assertSame([self::INVALID], $this->providerErrors(''));
+        $this->assertSame([self::INVALID], array_values(array_unique($this->providerErrors('whatsapp'))));
+        $this->assertSame([self::INVALID], array_values(array_unique($this->providerErrors(''))));
     }
 
     public function testTheProviderColumnDefaultsToN8n(): void

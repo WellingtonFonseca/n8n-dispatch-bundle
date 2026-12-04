@@ -8,6 +8,8 @@ use MauticPlugin\N8nDispatchBundle\Service\Audit\AuditFieldFormatter;
 use MauticPlugin\N8nDispatchBundle\Service\Audit\TemplateAuditLog;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderPolicy;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderPolicy;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -24,7 +26,7 @@ class AuditFieldFormatterTest extends TestCase
         $gateway = $this->createMock(HsmProviderGateway::class);
         $gateway->method('numberName')->willReturnCallback(static fn (int $id): ?string => 3 === $id ? 'Demo 360' : null);
 
-        return new AuditFieldFormatter($translator, new HsmProviderPolicy($gateway));
+        return new AuditFieldFormatter($translator, new HsmProviderPolicy($gateway), new SmsProviderPolicy(new NullSmsProviderGateway()));
     }
 
     public function testAFieldIsNamedAsTheEditPageNamesIt(): void
@@ -79,7 +81,7 @@ class AuditFieldFormatterTest extends TestCase
     {
         $translator = $this->createMock(TranslatorInterface::class);
         $translator->method('trans')->willReturnArgument(0);
-        $formatter = new AuditFieldFormatter($translator, new HsmProviderPolicy($this->createMock(HsmProviderGateway::class)));
+        $formatter = new AuditFieldFormatter($translator, new HsmProviderPolicy($this->createMock(HsmProviderGateway::class)), new SmsProviderPolicy(new NullSmsProviderGateway()));
 
         $this->assertSame('future', $formatter->value(TemplateAuditLog::HSM_TEMPLATE, 'provider', 'future'));
         $this->assertSame('video', $formatter->value(TemplateAuditLog::HSM_TEMPLATE, 'type', 'video'));
