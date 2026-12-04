@@ -6,10 +6,11 @@ An HSM template can be sent by another plugin (the DialogHSMBundle, 360dialog) i
 
 ```json
 {
-  "template choice": "Each SMS and HSM template has a select 'Enviar por' (`provider`: `n8n` or `dialoghsm`; the HSM label shows `360Dialog`). With `dialoghsm` the Router field is a select of the numbers of the plugin (`whatsapp_number_id`). SMS has the select with N8N only.",
+  "template choice": "Each SMS and HSM template has a select 'Enviar por' (`provider`: `n8n` or `dialoghsm`; the HSM label shows `360Dialog`). With `dialoghsm` the Router field is a select of the numbers of the plugin (`whatsapp_number_id`). SMS: same select with `n8n` or `infobip` (`SmsTemplate::PROVIDER_INFOBIP`); Router is `infobipNumberId`, a select of the published numbers of the Infobip plugin.",
   "what dies for dialoghsm": "Meta callback, Meta badge, History, DispatchTracking, poll, backfill, 'Checar agora', the 'poll failed' alert, the n8n webhook and token, the router. What stays: status test / production / paused, body, response, success / failure, the campaign alerts.",
   "refusal at once": "A refusal (bad phone, missing template) FAILS the step with the reason. The plugin's own Resend handles what fails AFTER it accepted the message; ours only the first case.",
   "optional plugin": "HsmProviderGateway is the only door. Config/services.php registers DialogHsmGateway only where the plugin's classes exist; elsewhere the container gets NullHsmProviderGateway. No other class may name a class of the other plugin.",
+  "sms infobip": "Twin of the HSM path, with its own classes: SmsProviderGateway (Null when the Infobip plugin is absent; Service/Provider/Infobip/InfobipSmsGateway calls InfobipClient::sendSms), SmsProviderPolicy, SmsSendRequest/SmsSendResult (excluded from autowire), Entity/Validation/SmsProviderFields. A saved number that is gone (deleted or unpublished) stays in the select under a warning label and the save is refused. HsmProviderOutcome and ProviderResender serve both channels. Infobip repo only adds InfobipClient::sendSms (POST /sms/2/text/advanced, Base URL reduced to its origin).",
   "not supported": "A button with a variable (dynamic URL) per card."
 }
 ```

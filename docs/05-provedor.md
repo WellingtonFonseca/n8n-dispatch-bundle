@@ -25,3 +25,12 @@ grupo: Integração com o n8n
 - Só se reenvia o que o plugin **recusou**.
 - Um reenvio aceito limpa a falha do log. Um recusado continua falhado e gera alerta.
 - O mesmo contato no mesmo passo, dentro de 1 hora, recebe sucesso sem novo envio.
+
+## 22. SMS por Infobip {#sms-infobip}
+
+- O template de SMS também tem o campo **Enviar por**: `N8N` ou `Infobip`.
+- Com `Infobip`, o campo **Router** vira uma lista dos números ativos cadastrados em Infobip > Numbers.
+- O SMS sai pela conta e pelo remetente do número escolhido, sem passar pelo webhook do n8n.
+- O passo dá **Sucesso** ou **Falhou**, com o motivo. A entrega ao celular é do Infobip.
+- Só se reenvia o que o Infobip **recusou**.
+- Sem o plugin Infobip instalado (ou com o número desativado ou excluído), o template não salva com Infobip.

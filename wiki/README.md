@@ -33,7 +33,7 @@ Notes of the N8N Dispatch plugin for Mautic 5. Read the pattern files first: the
 - [n8n-dispatch-email-direct.md](n8n-dispatch-email-direct.md): Email sent through Mautic's own mailer (send mode per instance), result read from Mautic, resend, limits.
 - [n8n-dispatch-campaign-actions.md](n8n-dispatch-campaign-actions.md): the campaign actions Email / SMS / HSM.
 - [n8n-dispatch-templates.md](n8n-dispatch-templates.md): SMS and HSM templates, lists, details modal.
-- [n8n-dispatch-provider.md](n8n-dispatch-provider.md): HSM sent through the DialogHSM plugin ("Enviar por", gateway, Sucesso / Falhou card, resend of a refusal); read with [n8n-dispatch-dispatches-screen.md](n8n-dispatch-dispatches-screen.md).
+- [n8n-dispatch-provider.md](n8n-dispatch-provider.md): HSM sent through the DialogHSM plugin and SMS through the Infobip plugin ("Enviar por", gateway, Sucesso / Falhou card, resend of a refusal); read with [n8n-dispatch-dispatches-screen.md](n8n-dispatch-dispatches-screen.md).
 - [n8n-dispatch-template-history.md](n8n-dispatch-template-history.md): history of the SMS and HSM templates (audit_log, Histórico tab); the email page is in the patches wiki (`patches-email-page.md`).
 - [n8n-dispatch-templates-hsm-cards.md](n8n-dispatch-templates-hsm-cards.md): HSM types Carousel and Image (cards, validation, form block, n8n Code nodes); see also [n8n-dispatch-templates.md](n8n-dispatch-templates.md).
 - [n8n-dispatch-template-lists.md](n8n-dispatch-template-lists.md): Status column (icon badge, Ativar / Desativar) of the SMS and HSM template lists.
