@@ -23,6 +23,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  * Applies the delivery report Infobip posted for an SMS of a campaign step to its dispatch log (the callbackData of the message is
  * the log id). Like the gateway it names the Infobip plugin's classes, so Config/services.php registers it only where they exist.
  *
+ * - A report that arrives before the log holds the message id is refused with an exception (the webhook answers 503, Infobip retries);
+ *   the history entry is not written twice for the same message and state, so a retried batch is harmless.
  * - The card (metadata.n8ndispatch.delivery) says how the message ended; only the report of the message the log holds now counts
  *   (a resend gets a new message id; the report of the old one goes to the history only).
  * - A permanent error about the contact (number gone, STOP) puts the contact on Do Not Contact for sms, as an email bounce does;
@@ -59,8 +61,14 @@ final class InfobipReportSubscriber implements EventSubscriberInterface
         $metadata = $log->getMetadata();
         $card     = $metadata['n8ndispatch'] ?? null;
 
+        // The campaign batch writes the card (with the message id) after Infobip accepted the message; a report that wins that race is
+        // not lost: the error makes the webhook answer 503 and Infobip sends it again.
+        if (!is_array($card) || '' === (string) ($card['message_id'] ?? '')) {
+            throw new \RuntimeException(sprintf('Dispatch log %d has no Infobip message id yet; the report of %s is retried.', $logId, $event->getMessageId()));
+        }
+
         // Not ours: a log of another channel, or of another Infobip number than the one that sent it.
-        if (!is_array($card) || SmsTemplate::PROVIDER_INFOBIP !== ($card['mode'] ?? null) || (int) ($card['request']['number_id'] ?? 0) !== $event->getNumberId()) {
+        if (SmsTemplate::PROVIDER_INFOBIP !== ($card['mode'] ?? null) || (int) ($card['request']['number_id'] ?? 0) !== $event->getNumberId()) {
             $this->logger->warning('N8N Dispatch: an Infobip delivery report does not match its dispatch log.', ['log_id' => $logId, 'message_id' => $event->getMessageId()]);
 
             return;

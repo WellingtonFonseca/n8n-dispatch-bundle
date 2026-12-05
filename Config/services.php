@@ -80,7 +80,8 @@ return function (ContainerConfigurator $configurator): void {
     $services->alias(MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway::class, $gateway);
 
     // The Infobip plugin is optional too: same rule for the SMS gateway.
-    $smsGateway = class_exists('MauticPlugin\\MauticInfobipBundle\\Integration\\MauticInfobipIntegration')
+    // InfobipEvents is checked too: an older Infobip plugin (before the report webhook) lacks it, and the gateway and subscriber need it.
+    $smsGateway = class_exists('MauticPlugin\\MauticInfobipBundle\\Integration\\MauticInfobipIntegration') && class_exists('MauticPlugin\\MauticInfobipBundle\\InfobipEvents')
         ? MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipSmsGateway::class
         : MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway::class;
 

@@ -140,6 +140,14 @@ class StatusTracker
      */
     public function recordDelivery(int $campaignLogId, string $refType, string $messageId, string $outcome, mixed $message, array $result, ?\DateTimeImmutable $now = null): void
     {
+        // Idempotent: a webhook batch answered with an error is sent again whole; the same message in the same state is kept once.
+        foreach ($this->callbacks->findByCampaignLogId($campaignLogId) as $entry) {
+            if (DispatchCallback::KIND_CALLBACK === $entry->getKind() && $entry->getRefType() === $refType && $entry->getRefValue() === $messageId
+                && $entry->getOutcome() === $outcome && $entry->getBodyArray() == $result) {
+                return;
+            }
+        }
+
         $this->callbacks->saveEntity(DispatchCallback::createReport($campaignLogId, $refType, $messageId, $outcome, $message, $result, $now ?? new \DateTimeImmutable()));
     }
 
