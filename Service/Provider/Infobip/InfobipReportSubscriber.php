@@ -61,10 +61,10 @@ final class InfobipReportSubscriber implements EventSubscriberInterface
         $metadata = $log->getMetadata();
         $card     = $metadata['n8ndispatch'] ?? null;
 
-        // The campaign batch writes the card (with the message id) after Infobip accepted the message; a report that wins that race is
-        // not lost: the error makes the webhook answer 503 and Infobip sends it again.
-        if (!is_array($card) || '' === (string) ($card['message_id'] ?? '')) {
-            throw new \RuntimeException(sprintf('Dispatch log %d has no Infobip message id yet; the report of %s is retried.', $logId, $event->getMessageId()));
+        // The campaign batch writes the card after Infobip accepted the message; a report that wins that race is not lost: the error
+        // makes the webhook answer 503 and Infobip sends it again.
+        if (!is_array($card)) {
+            throw new \RuntimeException(sprintf('Dispatch log %d has no dispatch card yet; the report of %s is retried.', $logId, $event->getMessageId()));
         }
 
         // Not ours: a log of another channel, or of another Infobip number than the one that sent it.
@@ -74,7 +74,8 @@ final class InfobipReportSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $current = (string) ($card['message_id'] ?? '') === $event->getMessageId();
+        // A card without message id (refused resend) has no current message: history and DNC only.
+        $current = '' !== (string) ($card['message_id'] ?? '') && (string) $card['message_id'] === $event->getMessageId();
         $kind    = $event->getKind();
         $failed  = in_array($event->getState(), HsmProviderOutcome::DELIVERY_FAILED_STATES, true);
 
@@ -92,6 +93,12 @@ final class InfobipReportSubscriber implements EventSubscriberInterface
         }
 
         if (!$current) {
+            return;
+        }
+
+        // A replayed (503) non-final report must not overwrite a final state already on the card.
+        $stored = (string) ($card['delivery']['state'] ?? '');
+        if ('' !== $stored && 'pending' !== $stored && 'pending' === $event->getState()) {
             return;
         }
 
