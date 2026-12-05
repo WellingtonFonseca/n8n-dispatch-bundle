@@ -35,5 +35,6 @@ grupo: Integração com o n8n
 - Só se reenvia o que o Infobip **recusou** ou que não foi entregue por um erro **passageiro**.
 - O relatório de entrega do Infobip aparece no card como **Entrega** (com o motivo em português). SMS não entregue conta como **Falhou**.
 - Erro permanente do número (inexistente, desativado, STOP): o contato vai para **Não contatar (SMS)** e o reenvio não é permitido.
+- Se o relatório de entrega não chegar, o comando `n8ndispatch:infobip:recover` consulta o Infobip (últimas 48 h) e preenche a Entrega. Ele precisa de uma linha no cron, uma vez por hora (veja o capítulo 27). O número precisa da permissão de logs na chave do Infobip.
 - Erro da conta (limite, remetente bloqueado, spam): o plugin envia o alerta `sms.account_error` ao webhook (uma vez a cada 6 h por número e erro).
 - Sem o plugin Infobip instalado (ou com o número desativado ou excluído), o template não salva com Infobip.

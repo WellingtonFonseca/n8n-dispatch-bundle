@@ -2,6 +2,10 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-05
+- SMS Infobip: nova rotina de recuperação (n8ndispatch:infobip:recover, rodar a cada hora no cron) que consulta o Infobip pelas últimas 48 horas e preenche a Entrega dos SMS cujo relatório não chegou; o webhook continua sendo o caminho principal
+- SMS Infobip: número cuja chave não tem permissão de logs é pulado, sem derrubar a rotina
+
 ## 2026-12-04
 <!-- v0.24.0 -->
 - Template de SMS: novo campo "Enviar por" (N8N ou Infobip); com Infobip aparece o select Router, com os números cadastrados no plugin Infobip que estão ativos

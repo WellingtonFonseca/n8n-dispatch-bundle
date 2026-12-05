@@ -61,6 +61,7 @@ Sem o `cache:clear`, o plugin não aparece. O Mautic não mostra erro.
 - O Mautic precisa do cron ligado (`mautic:segments:update`, `mautic:campaigns:trigger` e os demais do dia a dia).
 - Com o Mautic em vários containers ou servidores, o código do plugin deve estar em todos: web, cron e worker.
 - O plugin traz rotinas próprias, como o reenvio do Mirror e a checagem de status. Elas rodam sozinhas com o cron do Mautic.
+- Exceção: o `n8ndispatch:infobip:recover` (recupera a Entrega dos SMS Infobip) não se agenda. Com SMS por Infobip, crie uma linha de cron por hora, por exemplo: `0 * * * * php bin/console n8ndispatch:infobip:recover`.
 
 ## 28. Atualizar {#atualizar}
 
