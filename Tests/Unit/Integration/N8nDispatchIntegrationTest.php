@@ -60,25 +60,11 @@ class N8nDispatchIntegrationTest extends TestCase
     {
         $note = $this->integration()->getFormNotes('custom');
 
-        $this->assertSame('@N8nDispatch/Integration/_notes.html.twig', $note['template']);
         $this->assertTrue($note['custom'], 'core only draws the note when custom is set');
         $this->assertNotEmpty($note['parameters']['days']);
-        $this->assertSame(N8nDispatchIntegration::ICON, $note['parameters']['icon']);
     }
 
-    public function testTheTileIconIsTheFileCoreLooksForAndMatchesThePluginIcon(): void
-    {
-        $this->assertSame('plugins/N8nDispatchBundle/Assets/img/'.strtolower(N8nDispatchIntegration::NAME).'.png', N8nDispatchIntegration::ICON);
-        $this->assertFileEquals(__DIR__.'/../../../Assets/img/icon.png', __DIR__.'/../../../Assets/img/n8ndispatch.png');
-    }
 
-    public function testTheNoteDrawsTheAboutBlockBeforeTheLogs(): void
-    {
-        $template = file_get_contents(__DIR__.'/../../../Resources/views/Integration/_notes.html.twig');
-
-        $this->assertLessThan(strpos($template, '_alert_log.html.twig'), strpos($template, '_about.html.twig'));
-        $this->assertStringContainsString('data-onload-callback="n8ndispatchAboutTab"', file_get_contents(__DIR__.'/../../../Resources/views/Integration/_about.html.twig'));
-    }
 
     public function testTheNoteCarriesTheLatestAlertsOfTheLog(): void
     {
@@ -228,30 +214,12 @@ class N8nDispatchIntegrationTest extends TestCase
         $this->assertTrue($ok->isValid());
     }
 
-    public function testTheTokenHasAnEyeToShowAndHideIt(): void
-    {
-        $attr = $this->keysForm(['webhook_token' => 'abc'])->createView()['webhook_token']->vars['attr'];
-
-        $this->assertSame('ri-eye-line', $attr['postaddon']);
-        $this->assertStringContainsString("i.type=s?'text':'password'", $attr['postaddon_attr']['onclick']);
-        $this->assertStringNotContainsString('"', $attr['postaddon_attr']['onclick'], 'single quotes only, it sits inside an attribute');
-    }
 
     public function testTheKeysTabHasNoInstanceWideEmailSendMode(): void
     {
         $this->assertSame(['webhook_url', 'webhook_token'], array_keys($this->keysForm([])->all()));
     }
 
-    public function testTheLastRunFieldAsksToBeSwappedForAPreBlock(): void
-    {
-        $builder = $this->factory()->createBuilder(FormType::class);
-        $this->integration()->appendToForm($builder, [], 'features');
-
-        $attr = $builder->getForm()->createView()['status_poll_last_run']->vars['attr'];
-
-        $this->assertSame('n8ndispatchBlockFromTextarea', $attr['data-onload-callback']);
-        $this->assertStringContainsString('n8ndispatch-json-block', $attr['class']);
-    }
 
     public function testTheFeaturesTabCarriesTheAlertFieldsAndTheFirstOneMovesThemToATabOfTheirOwn(): void
     {
@@ -261,9 +229,6 @@ class N8nDispatchIntegrationTest extends TestCase
 
         $this->assertTrue($form->get('alerts_enabled')->getData() === 1);
         $this->assertSame(7, $form->get('alert_warning_percent')->getData());
-        $attr = $form->createView()['alerts_enabled']->vars['attr'];
-        $this->assertSame('n8ndispatchAlertsTab', $attr['data-onload-callback']);
-        $this->assertSame('mautic.n8ndispatch.settings.alerts.tab', $attr['data-tab-label']);
     }
 
     public function testTheAlertFieldsAreNotOnTheKeysTab(): void

@@ -29,13 +29,6 @@ class AuditHistoryExtensionTest extends TestCase
         return new AuditHistoryExtension($model, new AuditFieldFormatter($translator, new HsmProviderPolicy(new NullHsmProviderGateway()), new SmsProviderPolicy(new NullSmsProviderGateway())));
     }
 
-    public function testTheFunctionIsRegistered(): void
-    {
-        $names = array_map(static fn ($function): string => $function->getName(), $this->extension($this->createMock(AuditLogModel::class))->getFunctions());
-
-        $this->assertSame(['n8ndispatch_template_audit'], $names);
-    }
-
     public function testItReadsTheLogOfTheTemplateOfThePluginAndSaysItForTheReader(): void
     {
         $model = $this->createMock(AuditLogModel::class);

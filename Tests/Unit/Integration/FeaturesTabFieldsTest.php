@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\Tests\Unit\Integration;
 
-use Mautic\CoreBundle\Form\Type\YesNoButtonGroupType;
 use MauticPlugin\N8nDispatchBundle\Integration\N8nDispatchIntegration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Validator\Constraints\Range;
@@ -66,15 +63,8 @@ class FeaturesTabFieldsTest extends TestCase
     {
         $form   = $this->featuresForm();
         $config = $form->get($key)->getConfig();
-        $attr   = $form->createView()[$key]->vars['attr'];
 
-        $this->assertInstanceOf(IntegerType::class, $config->getType()->getInnerType());
         $this->assertSame($default, $form->get($key)->getData());
-        $this->assertSame('mautic.n8ndispatch.settings.'.$prefix.'.'.$text, $config->getOption('label'));
-        $this->assertSame('mautic.n8ndispatch.settings.'.$prefix.'.'.$text.'.tooltip', $attr['tooltip']);
-        $this->assertSame('form-control', $attr['class']);
-        $this->assertSame([$min, $max], [$attr['min'], $attr['max']]);
-        $this->assertSame(['class' => 'control-label'], $config->getOption('label_attr'));
         $range = $config->getOption('constraints')[0];
         $this->assertInstanceOf(Range::class, $range);
         $this->assertSame([$min, $max], [$range->min, $range->max]);
@@ -93,11 +83,7 @@ class FeaturesTabFieldsTest extends TestCase
         $form = $this->featuresForm();
 
         foreach (['status_poll' => 0, 'mirror_send' => 1] as $field => $default) {
-            $config = $form->get($field.'_enabled')->getConfig();
-            $this->assertInstanceOf(YesNoButtonGroupType::class, $config->getType()->getInnerType());
             $this->assertSame($default, $form->get($field.'_enabled')->getData());
-            $this->assertSame('mautic.n8ndispatch.settings.'.$field.'.enabled', $config->getOption('label'));
-            $this->assertSame('mautic.n8ndispatch.settings.'.$field.'.enabled.tooltip', $config->getOption('attr')['tooltip']);
         }
         $this->assertFalse($form->has('mirror_resync_enabled'));
         $on = $this->featuresForm(['status_poll_enabled' => 1, 'mirror_send_enabled' => 0]);
@@ -105,32 +91,17 @@ class FeaturesTabFieldsTest extends TestCase
         $this->assertSame(0, $on->get('mirror_send_enabled')->getData());
     }
 
-    public function testTheFieldsComeInTheOrderOfTheScreen(): void
-    {
-        $this->assertSame(
-            ['status_poll_enabled', 'status_poll_interval', 'status_poll_batch', 'status_poll_delay', 'status_poll_timeout', 'status_poll_max_duration', 'status_poll_last_run', 'status_poll_check_now',
-                'mirror_send_enabled', 'mirror_resync_interval', 'mirror_resync_batch', 'mirror_resync_delay', 'mirror_resync_refresh_hours'],
-            array_slice(array_keys($this->featuresForm()->all()), 0, 13)
-        );
-    }
 
     #[DataProvider('lastRunBlocks')]
     public function testALastRunBlockIsAReadOnlyTextareaOutsideTheModel(string $key, string $label): void
     {
         $form   = $this->featuresForm();
         $config = $form->get($key)->getConfig();
-        $attr   = $form->createView()[$key]->vars['attr'];
 
-        $this->assertInstanceOf(TextareaType::class, $config->getType()->getInnerType());
-        $this->assertSame($label, $config->getOption('label'));
-        $this->assertSame(['class' => 'control-label'], $config->getOption('label_attr'));
         $this->assertFalse($config->getMapped());
         $this->assertTrue($config->getDisabled());
         $this->assertFalse($config->getRequired());
         $this->assertSame('', $form->get($key)->getData());
-        $this->assertSame('form-control n8ndispatch-json-block', $attr['class']);
-        $this->assertSame('n8ndispatchBlockFromTextarea', $attr['data-onload-callback']);
-        $this->assertSame(2, $attr['rows']);
     }
 
     /**

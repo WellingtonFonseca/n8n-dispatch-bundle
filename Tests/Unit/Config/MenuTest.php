@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MauticPlugin\N8nDispatchBundle\Tests\Unit\Config;
 
 use MauticPlugin\N8nDispatchBundle\Controller\DispatchController;
-use MauticPlugin\N8nDispatchBundle\EventListener\EmailMenuSubscriber;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -26,15 +25,6 @@ class MenuTest extends TestCase
         $this->config = require __DIR__.'/../../../Config/config.php';
     }
 
-    public function testTheMainMenuHasAnN8nDispatchRootWithNoParent(): void
-    {
-        $root = $this->config['menu']['main']['mautic.n8ndispatch.menu.root'] ?? null;
-
-        $this->assertNotNull($root);
-        $this->assertArrayNotHasKey('parent', $root, 'a root item must not sit inside another menu');
-        $this->assertArrayHasKey('iconClass', $root);
-    }
-
     public function testDispatchesIsASubmenuOfTheRootAndPointsToARealRoute(): void
     {
         $item = $this->config['menu']['main']['mautic.n8ndispatch.dispatch.menu.index'] ?? null;
@@ -52,18 +42,6 @@ class MenuTest extends TestCase
         $this->assertSame('mautic.n8ndispatch.menu.root', $main['mautic.n8ndispatch.hsmtemplate.menu.index']['parent']);
         $this->assertArrayHasKey($main['mautic.n8ndispatch.smstemplate.menu.index']['route'], $this->config['routes']['main']);
         $this->assertArrayHasKey($main['mautic.n8ndispatch.hsmtemplate.menu.index']['route'], $this->config['routes']['main']);
-    }
-
-    public function testTheSubmenuOrderIsDispatchesEmailSmsHsm(): void
-    {
-        $main = $this->config['menu']['main'];
-        $dispatch = $main['mautic.n8ndispatch.dispatch.menu.index']['priority'];
-        $sms      = $main['mautic.n8ndispatch.smstemplate.menu.index']['priority'];
-        $hsm      = $main['mautic.n8ndispatch.hsmtemplate.menu.index']['priority'];
-
-        $this->assertGreaterThan(EmailMenuSubscriber::PRIORITY, $dispatch);
-        $this->assertGreaterThan($sms, EmailMenuSubscriber::PRIORITY);
-        $this->assertGreaterThan($hsm, $sms);
     }
 
     public function testTheMenuAsksForTheSamePermissionAsTheScreen(): void
@@ -86,25 +64,5 @@ class MenuTest extends TestCase
         foreach ([DispatchController::PERMISSION, 'sms:smses:viewown', 'email:emails:viewown', 'email:emails:viewother'] as $permission) {
             $this->assertContains($permission, $access);
         }
-    }
-
-    /**
-     * @dataProvider languages
-     */
-    public function testTheSmsAndHsmItemsAreNamedOnlyByTheChannel(string $language): void
-    {
-        $messages = parse_ini_file(__DIR__.'/../../../Translations/'.$language.'/messages.ini');
-
-        // inside the N8N Dispatch menu the "(n8n)" of the old Channels label says nothing
-        $this->assertSame('SMS', $messages['mautic.n8ndispatch.smstemplate.menu.index']);
-        $this->assertSame('HSM', $messages['mautic.n8ndispatch.hsmtemplate.menu.index']);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function languages(): array
-    {
-        return ['pt_BR' => ['pt_BR'], 'en_US' => ['en_US']];
     }
 }

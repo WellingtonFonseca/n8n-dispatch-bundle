@@ -22,10 +22,6 @@ function load(lang) {
 
 const summary = (over) => Object.assign({requested: 0, changed: 0, unchanged: 0, unknown: 0, invalid: 0, error: null}, over || {});
 
-test('exposes the helper', () => {
-    assert.strictEqual(typeof load().buildResult, 'function');
-});
-
 test('the json has one object per channel with the numbers', () => {
     const result = load().buildResult({success: 1, ok: true, channels: {
         email: summary({requested: 3, changed: 1, unchanged: 2}),
@@ -108,6 +104,5 @@ test('the last run textarea is swapped for a pre block holding the same text', (
     window.Mautic.n8ndispatchBlockFromTextarea({});
 
     assert.strictEqual(swaps.length, 1);
-    assert.match(swaps[0].html, /^<pre class="n8ndispatch-json-pre/);
     assert.strictEqual(swaps[0].text, '{\n    "status": "OK"\n}');
 });

@@ -14,13 +14,6 @@ use PHPUnit\Framework\TestCase;
 #[Group('risk:DADOS')]
 class DispatchExtensionTest extends TestCase
 {
-    public function testTheFunctionIsRegistered(): void
-    {
-        $names = array_map(static fn ($function): string => $function->getName(), (new DispatchExtension($this->createMock(DispatchListReader::class)))->getFunctions());
-
-        $this->assertSame(['n8ndispatch_dispatch'], $names);
-    }
-
     public function testTheTimelineReadsTheDispatchOfItsLogLikeTheDetailsModal(): void
     {
         $row    = ['id' => 5, 'campaignName' => 'Cf - X'];

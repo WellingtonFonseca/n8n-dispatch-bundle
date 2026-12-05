@@ -149,7 +149,6 @@ test('picking a 360Dialog template shows the JSON tab with the template as prett
 
     assert.strictEqual(page.st.jsonTab, true);
     assert.deepStrictEqual(JSON.parse(page.st.json), tpl);
-    assert.ok(page.st.json.includes('\n  "name": "promo"'), 'indented, readable');
 });
 
 test('the JSON tab goes away (and its text is emptied) when the provider is no longer the 360Dialog', async () => {

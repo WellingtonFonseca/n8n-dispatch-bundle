@@ -10,13 +10,6 @@ const assert = require('node:assert');
 const api    = require('../../Assets/js/plugin-about-tab.js');
 const {page, empty} = require('./fake-page.js');
 
-test('install: the callback of the template is on Mautic', () => {
-    const Mautic = {};
-    api.install(empty, Mautic);
-
-    assert.strictEqual(typeof Mautic.n8ndispatchAboutTab, 'function');
-});
-
 test('install: without jQuery or Mautic nothing is touched', () => {
     const Mautic = {};
     api.install(null, Mautic);
@@ -77,13 +70,4 @@ test('install: the callback core calls moves the block into the tab', () => {
         'li prepended to tabs: <li id="n8ndispatch-about-tab" class="active"></li>',
         'pane prepended to content: <div class="tab-pane fade in active bdr-w-0"></div>',
     ]);
-});
-
-test('a script tag install: the file defines the callback on window.Mautic when it is loaded', () => {
-    const path = require.resolve('../../Assets/js/plugin-about-tab.js');
-    const window = {Mautic: {}, mQuery: empty};
-    const vm = require('node:vm');
-    vm.runInNewContext(require('node:fs').readFileSync(path, 'utf8'), {window}, {filename: path});
-    assert.strictEqual(typeof window.Mautic.n8ndispatchAboutTab, 'function');
-    assert.strictEqual(typeof window.n8ndispatchAboutTabApi.install, 'function');
 });

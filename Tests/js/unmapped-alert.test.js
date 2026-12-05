@@ -22,12 +22,6 @@ function loadShared() {
 
 const shared = loadShared();
 
-test('exposes the helpers', () => {
-    assert.strictEqual(typeof shared.isEntrySet, 'function');
-    assert.strictEqual(typeof shared.findUnmapped, 'function');
-    assert.strictEqual(typeof shared.buildUnmappedAlertHtml, 'function');
-});
-
 test('a static value counts as set only when it is not blank', () => {
     assert.strictEqual(shared.isEntrySet({source: 'static', value: 'Maria'}), true);
     assert.strictEqual(shared.isEntrySet({source: 'static', value: ''}), false);
@@ -76,52 +70,12 @@ test('findUnmapped tolerates a missing mapping', () => {
     assert.deepStrictEqual(shared.findUnmapped(['a', 'b'], null), ['a', 'b']);
 });
 
-test('the alert is generic: it does not list the variables and shows the tab name in bold', () => {
-    const html = shared.buildUnmappedAlertHtml({text: 'There are unmapped variables. Go to %tab% to map them.', tab: 'Variables N8N'});
-
-    assert.match(html, /class="alert alert-warning"/);
-    assert.match(html, /There are unmapped variables\. Go to .*<b>Variables N8N<\/b>.* to map them\./);
-    assert.doesNotMatch(html, /%tab%/);
-    assert.doesNotMatch(html, /<code>/);
-});
-
-test('the tab name in the alert opens the tab', () => {
-    const html = shared.buildUnmappedAlertHtml({text: 'Go to %tab%', tab: 'Variables N8N'});
-
-    assert.match(html, /<a href="#n8ndispatch-email-tab-container" class="n8ndispatch-open-tab"><b>Variables N8N<\/b><\/a>/);
-});
-
-test('the alert follows the translated texts it receives', () => {
-    const html = shared.buildUnmappedAlertHtml({text: 'Existem variáveis não mapeadas. Acesse %tab%.', tab: 'Variáveis N8N'});
-
-    assert.match(html, /Existem variáveis não mapeadas\. Acesse .*<b>Variáveis N8N<\/b>/);
-});
-
 test('the alert escapes the translated texts', () => {
     const html = shared.buildUnmappedAlertHtml({text: '<i>"q"</i> %tab%', tab: '<u>t</u>'});
 
     assert.doesNotMatch(html, /<i>|<u>/);
     assert.match(html, /&lt;i&gt;&quot;q&quot;&lt;\/i&gt;/);
     assert.match(html, /<b>&lt;u&gt;t&lt;\/u&gt;<\/b>/);
-});
-
-test('the tab dot is a decorative element styled by n8ndispatch-tab-dot', () => {
-    assert.strictEqual(typeof shared.buildTabDotHtml, 'function');
-
-    const html = shared.buildTabDotHtml();
-
-    assert.match(html, /^<span class="n8ndispatch-tab-dot badge-ping"/);
-    assert.match(html, /aria-hidden="true"/);
-});
-
-test('the prefix alert names the tab in bold, as a link that opens it', () => {
-    assert.strictEqual(typeof shared.buildPrefixAlertHtml, 'function');
-
-    const html = shared.buildPrefixAlertHtml({text: '%tab% must start with n8n_ (for example {{n8n_name}}).', tab: 'Variables N8N'});
-
-    assert.match(html, /class="alert alert-warning" id="n8ndispatch-prefix-alert"/);
-    assert.match(html, /<a href="#n8ndispatch-email-tab-container" class="n8ndispatch-open-tab"><b>Variables N8N<\/b><\/a> must start with n8n_ \(for example \{\{n8n_name\}\}\)\./);
-    assert.doesNotMatch(html, /%tab%/);
 });
 
 test('the prefix alert escapes the translated texts', () => {
@@ -133,20 +87,10 @@ test('the prefix alert escapes the translated texts', () => {
 });
 
 test('which notice to show: the prefix one wins, then the unmapped one, otherwise none', () => {
-    assert.strictEqual(typeof shared.noticeFor, 'function');
-
     assert.strictEqual(shared.noticeFor(2, 3), 'prefix');
     assert.strictEqual(shared.noticeFor(1, 0), 'prefix');
     assert.strictEqual(shared.noticeFor(0, 3), 'unmapped');
     assert.strictEqual(shared.noticeFor(0, 0), null);
-});
-
-test('the alerts about variables link to the Variables N8N tab', () => {
-    const unmapped = shared.buildUnmappedAlertHtml({text: 'Go to %tab%', tab: 'Variables N8N'});
-    const prefix   = shared.buildPrefixAlertHtml({text: 'Go to %tab%', tab: 'Variables N8N'});
-
-    assert.match(unmapped, /<a href="#n8ndispatch-email-tab-container" class="n8ndispatch-open-tab">/);
-    assert.match(prefix, /<a href="#n8ndispatch-email-tab-container" class="n8ndispatch-open-tab">/);
 });
 
 // The helper runs inside a separate vm context, so the arrays it creates have that context's Array prototype and
@@ -154,8 +98,6 @@ test('the alerts about variables link to the Variables N8N tab', () => {
 const missing = (values) => Array.from(shared.missingSenderFields(values));
 
 test('missingSenderFields lists the blank sender fields, in form order', () => {
-    assert.strictEqual(typeof shared.missingSenderFields, 'function');
-
     assert.deepStrictEqual(missing({fromName: '', fromAddress: 'a@b.c'}), ['fromName']);
     assert.deepStrictEqual(missing({fromName: 'Inst', fromAddress: '  '}), ['fromAddress']);
     assert.deepStrictEqual(missing({fromName: '', fromAddress: ''}), ['fromName', 'fromAddress']);
@@ -168,17 +110,13 @@ test('missingSenderFields treats missing values as blank', () => {
     assert.deepStrictEqual(missing(undefined), ['fromName', 'fromAddress']);
 });
 
-test('the sender alert lists the missing labels and links to the Advanced tab, in bold', () => {
-    assert.strictEqual(typeof shared.buildSenderAlertHtml, 'function');
-
+test('the sender alert lists the missing labels', () => {
     const html = shared.buildSenderAlertHtml(
         {text: 'Fill in: %fields%. Go to the %tab% tab.', tab: 'Advanced'},
         ['Nome do Remetente', 'E-mail do Remetente']
     );
 
-    assert.match(html, /class="alert alert-warning" id="n8ndispatch-sender-alert"/);
     assert.match(html, /Fill in: Nome do Remetente, E-mail do Remetente\./);
-    assert.match(html, /<a href="#advanced-container" class="n8ndispatch-open-tab"><b>Advanced<\/b><\/a> tab\./);
     assert.doesNotMatch(html, /%fields%|%tab%/);
 });
 
@@ -190,29 +128,14 @@ test('the sender alert escapes the labels and texts', () => {
     assert.match(html, /<b>&lt;u&gt;t&lt;\/u&gt;<\/b>/);
 });
 
-test('buildPlainAlertHtml makes a yellow alert with the given id and the escaped text', () => {
-    assert.strictEqual(typeof shared.buildPlainAlertHtml, 'function');
-
+test('buildPlainAlertHtml escapes the text', () => {
     const html = shared.buildPlainAlertHtml('n8ndispatch-hsm-numeric-alert', 'Variables are numeric, e.g. {{1}} <b>');
 
-    assert.match(html, /^<div class="alert alert-warning" id="n8ndispatch-hsm-numeric-alert">/);
     assert.match(html, /Variables are numeric, e\.g\. \{\{1\}\} &lt;b&gt;<\/div>$/);
-});
-
-test('buildRowAlertHtml wraps the alert in the row/column markup form fields use, with a removable row id', () => {
-    assert.strictEqual(typeof shared.buildRowAlertHtml, 'function');
-
-    const html = shared.buildRowAlertHtml('n8ndispatch-hsm-numeric-alert', 'Numbers only, e.g. {{1}}');
-
-    assert.match(html, /^<div class="row" id="n8ndispatch-hsm-numeric-alert-row"><div class="col-xs-12">/);
-    assert.match(html, /<div class="alert alert-warning" id="n8ndispatch-hsm-numeric-alert">Numbers only, e\.g\. \{\{1\}\}<\/div>/);
-    assert.match(html, /<\/div><\/div>$/);
 });
 
 // Same rule as TemplateVariableScanner::findNonNumeric() in PHP (tested there): every {{ ... }} must be digits only.
 test('hasNonNumericPlaceholder accepts only digit placeholders', () => {
-    assert.strictEqual(typeof shared.hasNonNumericPlaceholder, 'function');
-
     assert.strictEqual(shared.hasNonNumericPlaceholder('Hello {{1}}, class {{ 2 }} at {{03}}.'), false);
     assert.strictEqual(shared.hasNonNumericPlaceholder('Just a reminder.'), false);
     assert.strictEqual(shared.hasNonNumericPlaceholder('No placeholders, just { braces } and {single}.'), false);

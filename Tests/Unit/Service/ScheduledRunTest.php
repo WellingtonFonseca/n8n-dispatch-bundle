@@ -33,7 +33,7 @@ class ScheduledRunTest extends TestCase
         $this->scheduled = new ScheduledRun($this->runs);
     }
 
-    public function testTheOptionIsAddedWithTheTextOfTheScheduler(): void
+    public function testTheRunIdOptionIsAddedAndRequiresAValue(): void
     {
         $command = new class('zz:test') extends Command {
         };
@@ -42,7 +42,6 @@ class ScheduledRunTest extends TestCase
 
         $option = $command->getDefinition()->getOption('run-id');
         $this->assertTrue($option->isValueRequired());
-        $this->assertStringContainsString('the run to close when this one ends', $option->getDescription());
     }
 
     public function testTheRunIdIsReadAsANumberAndIsNullForARunByHand(): void

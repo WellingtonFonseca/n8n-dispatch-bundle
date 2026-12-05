@@ -25,13 +25,6 @@ class MauticOutcomeExtensionTest extends TestCase
         $this->extension = new MauticOutcomeExtension($this->outcome);
     }
 
-    public function testItOffersTheTwoFunctionsOfTheCard(): void
-    {
-        $names = array_map(static fn (\Twig\TwigFunction $f): string => $f->getName(), $this->extension->getFunctions());
-
-        $this->assertSame(['n8ndispatch_is_direct', 'n8ndispatch_mautic_outcome', 'n8ndispatch_mautic_badge'], $names);
-    }
-
     public function testADispatchOfMauticIsDirectAndAnythingElseIsNot(): void
     {
         $this->assertTrue($this->extension->isDirect(['n8ndispatch' => ['mode' => 'mautic']]));

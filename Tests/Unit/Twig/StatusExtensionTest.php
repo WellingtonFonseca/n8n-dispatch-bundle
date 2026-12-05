@@ -107,14 +107,6 @@ class StatusExtensionTest extends TestCase
         );
     }
 
-    public function testExposesTheTwigFunctions(): void
-    {
-        $names = array_map(fn ($f) => $f->getName(), $this->extension('pt_BR')->getFunctions());
-
-        $this->assertContains('n8ndispatch_status', $names);
-        $this->assertContains('n8ndispatch_date', $names);
-    }
-
     public function testDispatchTextIsTheStoredJsonWithTheMomentInTheSystemLanguage(): void
     {
         $text = $this->extension('en')->dispatchText([

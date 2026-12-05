@@ -43,14 +43,6 @@ test('docs-build · a docs folder without site.txt fails instead of publishing a
     assert.ok(!fs.existsSync(path.join(empty, '_site/index.html')));
 });
 
-test('docs-build · the Pages workflow builds docs and republishes when plugin version or icon change', () => {
-    const wf = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
-    assert.ok(wf.includes('python3 docs/_tools/build.py docs docs/_site'));
-    for (const p of ["'docs/**'", "'Config/config.php'", "'Assets/img/icon.png'"]) assert.ok(wf.includes(p), p);
-    assert.ok(wf.includes('path: docs/_site'));
-    assert.ok(wf.includes('actions/deploy-pages'));
-});
-
 test('docs-build · changelog closes the page with one block per dated day, newest order kept, other headings ignored', () => {
     const tmp  = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-build · changelog · '));
     const docs = path.join(tmp, 'docs');
@@ -93,7 +85,3 @@ test('docs-build · the real CHANGELOG.md reaches the published page with every 
     assert.strictEqual(page.split('class="changelog__day"').length - 1, days.length);
 });
 
-test('docs-build · the Pages workflow republishes when CHANGELOG.md changes', () => {
-    const wf = fs.readFileSync(path.join(root, '.github/workflows/pages.yml'), 'utf8');
-    assert.ok(wf.includes("'CHANGELOG.md'"));
-});

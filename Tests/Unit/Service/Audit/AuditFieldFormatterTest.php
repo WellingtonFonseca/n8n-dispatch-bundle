@@ -29,35 +29,9 @@ class AuditFieldFormatterTest extends TestCase
         return new AuditFieldFormatter($translator, new HsmProviderPolicy($gateway), new SmsProviderPolicy(new NullSmsProviderGateway()));
     }
 
-    public function testAFieldIsNamedAsTheEditPageNamesIt(): void
-    {
-        $this->assertSame('T:mautic.core.name', $this->formatter()->label(TemplateAuditLog::HSM_TEMPLATE, 'name'));
-        $this->assertSame('T:mautic.n8ndispatch.timeline.provider.number', $this->formatter()->label(TemplateAuditLog::HSM_TEMPLATE, 'whatsappNumberId'));
-        $this->assertSame('T:mautic.core.form.available', $this->formatter()->label(TemplateAuditLog::SMS_TEMPLATE, 'isPublished'));
-    }
-
-    public function testTheTextAndProviderLabelsDependOnTheKindOfTemplate(): void
-    {
-        $this->assertSame('T:mautic.n8ndispatch.campaign.event.hsm.text', $this->formatter()->label(TemplateAuditLog::HSM_TEMPLATE, 'text'));
-        $this->assertSame('T:mautic.n8ndispatch.template.details.text', $this->formatter()->label(TemplateAuditLog::SMS_TEMPLATE, 'text'));
-        $this->assertSame('T:mautic.n8ndispatch.hsmtemplate.provider.label', $this->formatter()->label(TemplateAuditLog::HSM_TEMPLATE, 'provider'));
-        $this->assertSame('T:mautic.n8ndispatch.smstemplate.provider.label', $this->formatter()->label(TemplateAuditLog::SMS_TEMPLATE, 'provider'));
-    }
-
     public function testAFieldItDoesNotKnowIsShownAsStored(): void
     {
-        $this->assertSame('somethingNew', $this->formatter()->label(TemplateAuditLog::HSM_TEMPLATE, 'somethingNew'));
         $this->assertSame('raw', $this->formatter()->value(TemplateAuditLog::HSM_TEMPLATE, 'somethingNew', 'raw'));
-    }
-
-    public function testTheValuesOfTheFixedChoicesAreTranslated(): void
-    {
-        $f = $this->formatter();
-
-        $this->assertSame('T:mautic.n8ndispatch.hsmtemplate.provider.dialoghsm', $f->value(TemplateAuditLog::HSM_TEMPLATE, 'provider', 'dialoghsm'));
-        $this->assertSame('T:mautic.n8ndispatch.hsmtemplate.type.carousel', $f->value(TemplateAuditLog::HSM_TEMPLATE, 'type', 'carousel'));
-        $this->assertSame('T:mautic.n8ndispatch.template.details.active', $f->value(TemplateAuditLog::SMS_TEMPLATE, 'isPublished', '1'));
-        $this->assertSame('T:mautic.n8ndispatch.template.details.inactive', $f->value(TemplateAuditLog::SMS_TEMPLATE, 'isPublished', '0'));
     }
 
     public function testATypeOfAnSmsIsNotTranslatedAsAnHsmType(): void

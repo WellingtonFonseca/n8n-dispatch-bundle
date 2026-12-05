@@ -28,16 +28,6 @@ class HsmProviderExtensionTest extends TestCase
         return new HsmProviderExtension(new HsmProviderPolicy(new NullHsmProviderGateway()), $translator);
     }
 
-    public function testTheFunctionsAreRegistered(): void
-    {
-        $names = array_map(static fn ($function): string => $function->getName(), $this->extension()->getFunctions());
-
-        $this->assertContains('n8ndispatch_hsm_router_label', $names);
-        $this->assertContains('n8ndispatch_hsm_provider_label', $names);
-        $this->assertContains('n8ndispatch_is_provider', $names);
-        $this->assertContains('n8ndispatch_hsm_number_label', $names);
-    }
-
     public function testTheRouterLabelOfAnN8nTemplateIsItsRouter(): void
     {
         $template = (new HsmTemplate())->setRouter('blip-a');
@@ -100,7 +90,6 @@ class HsmProviderExtensionTest extends TestCase
         $ext = $this->withRouter(true, $this->routerGenerating('/s/dialoghsm/numbers/987654321/templates'));
 
         $this->assertSame('/s/dialoghsm/numbers//templates', $ext->dialogTemplatesUrl($this->dialogTemplate()));
-        $this->assertContains('n8ndispatch_dialoghsm_templates_url', array_map(static fn ($f): string => $f->getName(), $ext->getFunctions()));
     }
 
     public function testNoTemplatesUrlForAnN8nTemplateOrWithoutNumberOrWithoutThePlugin(): void

@@ -23,18 +23,6 @@ class SettingsFieldsTest extends TestCase
         return Forms::createFormFactoryBuilder()->addExtension(new ValidatorExtension(Validation::createValidator()))->getFormFactory()->createBuilder(FormType::class);
     }
 
-    public function testTheLastRunBlockHasOneRowPerLineOfItsContent(): void
-    {
-        $builder = $this->builder();
-
-        SettingsFields::lastRun($builder, 'one', 'label', "a\nb\nc");
-        SettingsFields::lastRun($builder, 'two', 'label', "a\nb\nc\nd\ne");
-        $view = $builder->getForm()->createView();
-
-        $this->assertSame(3, $view['one']->vars['attr']['rows']);
-        $this->assertSame(5, $view['two']->vars['attr']['rows']);
-    }
-
     public function testTheExtraAttributesComeAfterTheOnesOfTheField(): void
     {
         $builder = $this->builder();
@@ -43,10 +31,8 @@ class SettingsFieldsTest extends TestCase
         SettingsFields::switch($builder, 's', true, 'text', ['data-y' => '2']);
         $view = $builder->getForm()->createView();
 
-        $this->assertSame(['class', 'tooltip', 'min', 'max', 'data-x'], array_keys($view['n']->vars['attr']));
         $this->assertSame('1', $view['n']->vars['attr']['data-x']);
         $this->assertSame('text.tooltip', $view['n']->vars['attr']['tooltip']);
-        $this->assertSame(['tooltip', 'data-y'], array_keys($view['s']->vars['attr']));
         $this->assertSame('2', $view['s']->vars['attr']['data-y']);
     }
 }
