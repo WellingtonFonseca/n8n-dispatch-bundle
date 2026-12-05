@@ -14,6 +14,7 @@ use MauticPlugin\MauticInfobipBundle\Service\InfobipErrorCodes;
 use MauticPlugin\N8nDispatchBundle\Entity\DispatchTracking;
 use MauticPlugin\N8nDispatchBundle\Entity\SmsTemplate;
 use MauticPlugin\N8nDispatchBundle\Service\Alert\SmsAccountAlert;
+use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderOutcome;
 use MauticPlugin\N8nDispatchBundle\Service\StatusTracker;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -67,7 +68,7 @@ final class InfobipReportSubscriber implements EventSubscriberInterface
 
         $current = (string) ($card['message_id'] ?? '') === $event->getMessageId();
         $kind    = $event->getKind();
-        $failed  = in_array($event->getState(), ['undelivered', 'expired', 'rejected'], true);
+        $failed  = in_array($event->getState(), HsmProviderOutcome::DELIVERY_FAILED_STATES, true);
 
         $this->statusTracker->recordDelivery(
             $logId,
