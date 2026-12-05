@@ -142,7 +142,7 @@
                             <div class="row">
                                 <div class="form-group col-xs-12{{ form.text.vars.errors|length ? ' has-error' : '' }}">
                                     {{ form_label(form.text) }}
-                                    <p class="help-block n8ndispatch-text-help">{{ 'mautic.n8ndispatch.smstemplate.text.help'|trans }}</p>
+                                    <div class="alert alert-info">{{ 'mautic.n8ndispatch.smstemplate.text.help'|trans }}</div>
                                     {{ form_widget(form.text) }}
                                     {{ form_errors(form.text) }}
                                 </div>
