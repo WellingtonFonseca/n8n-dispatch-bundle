@@ -3,10 +3,14 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-04
-<!-- v0.23.0 -->
+<!-- v0.24.0 -->
 - Template de SMS: novo campo "Enviar por" (N8N ou Infobip); com Infobip aparece o select Router, com os números cadastrados no plugin Infobip que estão ativos
 - SMS enviado pelo Infobip: o passo da campanha dá Sucesso ou Falhou com o motivo, o card aparece no Timeline e na tela de detalhes, e é possível reenviar o que o Infobip recusou
 - Sem o plugin Infobip instalado, o SMS continua saindo pelo N8N normalmente
+- SMS Infobip: o card (Timeline e detalhes) mostra a Entrega informada pelo Infobip (entregue, não entregue, expirado, rejeitado) com o motivo em português; SMS não entregue conta como Falhou
+- SMS Infobip: erro permanente do número (inexistente, desativado, STOP) marca o contato como Não contatar (SMS), como o bounce de email, e o reenvio é bloqueado
+- SMS Infobip: só o erro passageiro pode ser reenviado
+- SMS Infobip: erro da conta (limite, remetente bloqueado, spam) envia o alerta sms.account_error ao webhook, no máximo uma vez a cada 6 horas por número e erro
 
 ## 2026-12-03
 <!-- v0.22.0 -->
