@@ -117,17 +117,18 @@ final class InfobipStatusRecovery
     private function pendingByNumber(\DateTimeImmutable $since): array
     {
         $logs = $this->em->getRepository(LeadEventLog::class)->createQueryBuilder('l')
+            ->select('l.id', 'l.metadata')
             ->where('l.dateTriggered >= :since')
             ->andWhere('l.metadata LIKE :marker')
             ->setParameter('since', $since)
             ->setParameter('marker', '%'.SmsTemplate::PROVIDER_INFOBIP.'%')
             ->getQuery()
-            ->toIterable();
+            ->toIterable([], \Doctrine\ORM\Query::HYDRATE_ARRAY);
 
         $pending = [];
 
         foreach ($logs as $log) {
-            $card      = ($log->getMetadata())['n8ndispatch'] ?? null;
+            $card      = (is_array($log['metadata']) ? $log['metadata'] : [])['n8ndispatch'] ?? null;
             $messageId = is_array($card) ? (string) ($card['message_id'] ?? '') : '';
             $state     = is_array($card) ? (string) ($card['delivery']['state'] ?? '') : '';
 
@@ -138,7 +139,7 @@ final class InfobipStatusRecovery
             $numberId = (int) ($card['request']['number_id'] ?? 0);
 
             if ($numberId > 0) {
-                $pending[$numberId][$messageId] = (int) $log->getId();
+                $pending[$numberId][$messageId] = (int) $log['id'];
             }
         }
 
