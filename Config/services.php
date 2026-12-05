@@ -91,6 +91,9 @@ return function (ContainerConfigurator $configurator): void {
     // The delivery reports Infobip posts to its plugin's webhook are applied to the dispatch log by this subscriber: also only where the plugin exists.
     if (MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipSmsGateway::class === $smsGateway) {
         $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipReportSubscriber::class);
+        // The hourly recovery of the reports the webhook missed (cron: n8ndispatch:infobip:recover).
+        $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipStatusRecovery::class);
+        $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipRecoverCommand::class);
     }
 
     // Mautic's standard CRUD controller (Controller/SmsTemplateController.php,
