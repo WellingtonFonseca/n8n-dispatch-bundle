@@ -4,6 +4,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-12-06
 <!-- v0.27.0 -->
+<!-- v0.28.0 -->
 - SMS Infobip: o N8N Dispatch agora só entrega o SMS ao plugin Infobip; o acompanhamento da entrega (relatório, Não contatar, alertas de conta e recuperação) é do plugin Infobip. O card deixou de mostrar a Entrega, o SMS aparece como Sucesso ou Falhou conforme a resposta no envio e só se reenvia o que o Infobip recusou. O comando n8ndispatch:infobip:recover foi removido: use infobip:sms:recover no cron
 - Detalhes do disparo: o card agora tem as abas Detalhes e Histórico lado a lado; o histórico deixou de ficar abaixo dos dados e não precisa mais de clique para expandir
 
