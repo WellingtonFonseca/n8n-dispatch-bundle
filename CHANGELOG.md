@@ -2,6 +2,9 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-06
+- Detalhes do disparo: o card agora tem as abas Detalhes e Histórico lado a lado; o histórico deixou de ficar abaixo dos dados e não precisa mais de clique para expandir
+
 ## 2026-12-05
 <!-- v0.25.0 -->
 <!-- v0.26.0 -->

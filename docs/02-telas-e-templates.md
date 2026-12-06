@@ -34,7 +34,7 @@ grupo: Uso
 - Precisa da permissão **Campanhas > Total**.
 - Colunas: data, status do retorno, modo do passo, tipo (Email, SMS ou HSM), campanha, template e contato.
 - Filtros: campanha, template, intervalo de datas e status do retorno.
-- **Detalhes** abre o mesmo card que aparece na linha do tempo do contato.
+- **Detalhes** abre o mesmo card que aparece na linha do tempo do contato. O card tem as abas **Detalhes** e **Histórico**.
 
 ## 9. Reenviar {#reenviar}
 
