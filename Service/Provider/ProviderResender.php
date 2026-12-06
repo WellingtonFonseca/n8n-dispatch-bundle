@@ -50,7 +50,7 @@ class ProviderResender
         $metadata = $log->getMetadata();
 
         if (!HsmProviderOutcome::canResend($metadata)) {
-            return $this->result(false, HsmProviderOutcome::deliveryFailed($metadata) ? 'mautic.n8ndispatch.dispatch.resend.permanent_error' : 'mautic.n8ndispatch.dispatch.resend.provider_not_refused');
+            return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.provider_not_refused');
         }
 
         if (SmsTemplate::PROVIDER_INFOBIP === ($metadata['n8ndispatch']['mode'] ?? null)) {

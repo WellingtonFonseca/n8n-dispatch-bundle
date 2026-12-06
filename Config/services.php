@@ -80,21 +80,13 @@ return function (ContainerConfigurator $configurator): void {
     $services->alias(MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway::class, $gateway);
 
     // The Infobip plugin is optional too: same rule for the SMS gateway.
-    // InfobipEvents is checked too: an older Infobip plugin (before the report webhook) lacks it, and the gateway and subscriber need it.
-    $smsGateway = class_exists('MauticPlugin\\MauticInfobipBundle\\Integration\\MauticInfobipIntegration') && class_exists('MauticPlugin\\MauticInfobipBundle\\InfobipEvents')
+    // InfobipSmsSender is checked: an older Infobip plugin (before the send log) lacks it, and the gateway needs it.
+    $smsGateway = class_exists('MauticPlugin\\MauticInfobipBundle\\Integration\\MauticInfobipIntegration') && class_exists('MauticPlugin\\MauticInfobipBundle\\Service\\InfobipSmsSender')
         ? MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipSmsGateway::class
         : MauticPlugin\N8nDispatchBundle\Service\Provider\NullSmsProviderGateway::class;
 
     $services->set($smsGateway);
     $services->alias(MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway::class, $smsGateway);
-
-    // The delivery reports Infobip posts to its plugin's webhook are applied to the dispatch log by this subscriber: also only where the plugin exists.
-    if (MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipSmsGateway::class === $smsGateway) {
-        $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipReportSubscriber::class);
-        // The hourly recovery of the reports the webhook missed (cron: n8ndispatch:infobip:recover).
-        $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipStatusRecovery::class);
-        $services->set(MauticPlugin\N8nDispatchBundle\Service\Provider\Infobip\InfobipRecoverCommand::class);
-    }
 
     // Mautic's standard CRUD controller (Controller/SmsTemplateController.php,
     // Controller/HsmTemplateController.php) resolves its model by the

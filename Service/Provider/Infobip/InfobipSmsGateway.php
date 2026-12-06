@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
-use MauticPlugin\MauticInfobipBundle\Service\InfobipClient;
+use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipErrorCodes;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendRequest;
@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
  * service loading).
  *
  * "Available" = its integration is published. The numbers are the published ones of its own table, read through Doctrine;
- * the HTTP call is InfobipClient::sendSms(), so Infobip's protocol and key stay in that plugin.
+ * the send is InfobipSmsSender::send(): from there the send log, reports, DNC, alerts and recovery belong to that plugin.
  */
 final class InfobipSmsGateway implements SmsProviderGateway
 {
@@ -30,7 +30,7 @@ final class InfobipSmsGateway implements SmsProviderGateway
     public function __construct(
         private readonly IntegrationHelper $integrations,
         private readonly EntityManagerInterface $entityManager,
-        private readonly InfobipClient $client,
+        private readonly InfobipSmsSender $sender,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -79,7 +79,7 @@ final class InfobipSmsGateway implements SmsProviderGateway
                 return SmsSendResult::refused(sprintf('The Infobip number #%d does not exist or is not published.', $request->numberId));
             }
 
-            $answer = $this->client->sendSms($number, $request->phone, $request->text, null !== $request->logId ? (string) $request->logId : null);
+            $answer = $this->sender->send($number, $request->contactId, $request->phone, $request->text, ['source' => 'n8n-dispatch', 'campaignLogId' => $request->logId]);
         } catch (\Throwable $e) {
             $this->logger->error('N8N Dispatch: the Infobip plugin failed while sending an SMS.', ['error' => $e->getMessage(), 'contact_id' => $request->contactId]);
 

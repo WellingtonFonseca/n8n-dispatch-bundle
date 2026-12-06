@@ -18,7 +18,7 @@
             {{ ('mautic.n8ndispatch.campaign.event.status.' ~ n8n.status)|trans }}
         </span>
         {% if outcome %}
-            {% set result = outcome == 'sent' and not (n8n.delivery is defined and n8n.delivery.state in ['undelivered', 'expired', 'rejected']) ? 'success' : 'failed' %}
+            {% set result = outcome == 'sent' ? 'success' : 'failed' %}
             <span class="mp-badge {{ (result)|badge_color }}">
                 {{ ('mautic.n8ndispatch.timeline.status.' ~ result)|trans }}
             </span>
@@ -26,29 +26,6 @@
     </div>
 
     {% include '@N8nDispatch/SubscribedEvents/Timeline/_last_error.html.twig' with {'errors': errors} only %}
-
-    {# SMS: what the provider's delivery report said (written when Infobip posts it); nothing until it arrives. #}
-    {% set delivery = n8n.delivery is defined ? n8n.delivery : null %}
-    {% if delivery %}
-        {% set deliveryFailed = delivery.state in ['undelivered', 'expired', 'rejected'] %}
-        {% set errorText = delivery.text_key ? delivery.text_key|trans : '' %}
-        {% if errorText == delivery.text_key %}{% set errorText = delivery.description %}{% endif %}
-        <p class="n8ndispatch-timeline-label">{{ 'mautic.n8ndispatch.timeline.delivery'|trans }}:
-            <span class="mp-badge {{ (delivery.state == 'delivered' ? 'success' : (deliveryFailed ? 'failed' : 'pending'))|badge_color }}">
-                {{ ('mautic.infobip.report.state.' ~ delivery.state)|trans }}
-            </span>
-        </p>
-        {% if deliveryFailed %}
-            <p>{{ errorText }}{% if delivery.error %} <small>({{ delivery.error }})</small>{% endif %}</p>
-            {% if delivery.kind == 'contact_bounce' or delivery.kind == 'contact_unsubscribe' %}
-                <p><small>{{ 'mautic.n8ndispatch.timeline.delivery.dnc'|trans }}</small></p>
-            {% elseif delivery.kind == 'account' %}
-                <p><small>{{ 'mautic.n8ndispatch.timeline.delivery.account'|trans }}</small></p>
-            {% elseif delivery.kind == 'temporary' %}
-                <p><small>{{ 'mautic.n8ndispatch.timeline.delivery.temporary'|trans }}</small></p>
-            {% endif %}
-        {% endif %}
-    {% endif %}
 
     {# Who resent it and when, under the badges. #}
     {% if item.metadata.n8ndispatch_resend is defined and item.metadata.n8ndispatch_resend %}

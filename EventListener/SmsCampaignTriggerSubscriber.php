@@ -161,7 +161,7 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
     }
 
     /**
-     * Infobip takes the SMS through its plugin: our part ends at its answer (delivery reports are not tracked). A message it
+     * Infobip takes the SMS through its plugin: our part ends at its answer; the send log, delivery reports, DNC and alerts are the Infobip plugin's (delivery is not tracked here). A message it
      * refuses fails this contact with its reason.
      */
     protected function dispatchThroughProvider(PendingEvent $event, LeadEventLog $log, Lead $contact, Campaign $campaign, string $status, array $step, string $phone, array $variables): void
