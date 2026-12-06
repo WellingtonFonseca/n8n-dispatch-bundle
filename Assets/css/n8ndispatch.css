@@ -49,17 +49,6 @@
     overflow-wrap: anywhere;
 }
 
-/* The History at the end of the card: a <details> whose title is the same
-   .n8ndispatch-timeline-label as 'Callback:', opening one table per callback. */
-.n8ndispatch-callback-history {
-    margin: 8px 0 0;
-}
-
-.n8ndispatch-callback-history > summary {
-    display: list-item;
-    cursor: pointer;
-}
-
 /* The look (padding, row lines, hover) is core's .table .table-hover; only the
    layout is ours: fixed columns, and the Message column takes the rest. */
 .n8ndispatch-callback-history-table {
