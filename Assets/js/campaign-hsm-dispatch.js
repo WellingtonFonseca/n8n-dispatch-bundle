@@ -109,7 +109,7 @@
                 return;
             }
 
-            shared.renderVariablesFromResponse($textField, response);
+            shared.renderVariablesFromResponse($textField, response, true);
             // Inserting the variable rows right after the text field's row would leave them above the alert, so put
             // the alert back (from the text as it is now, not from the answer).
             updateNumericAlert($textField, shared.hasNonNumericPlaceholder($textField.val()));
