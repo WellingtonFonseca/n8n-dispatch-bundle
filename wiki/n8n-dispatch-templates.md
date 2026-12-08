@@ -45,7 +45,7 @@ Gotchas for template screens:
 ```json
 {
   "place": "The SMS and HSM forms (Resources/views/<Sms|Hsm>Template/form.html.twig) do not use form_row for `text`: they repeat core's form_row block (row, form-group, has-error) at col-xs-8 (label + textarea) and put the help in `<div class=\"alert alert-info\">` at col-xs-4 on its right. Keep the `.row` wrapper: the variable rows are inserted after the closest `.row` of the textarea.",
-  "variables": "HSM variable rows use the email grid: campaign-hsm-dispatch.js calls shared.renderVariablesFromResponse(..., true).",
+  "variables": "HSM and SMS variable rows use the email grid: campaign-hsm-dispatch.js and campaign-sms-dispatch.js call shared.renderVariablesFromResponse(..., true).",
   "test": "scripts/5/e2e/tests/sms-hsm-variable-calculation.spec.js"
 }
 ```
