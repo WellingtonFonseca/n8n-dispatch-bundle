@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-08
+<!-- v0.28.1 -->
 - Modelo HSM: o aviso sobre placeholders do texto agora aparece em um alerta azul à direita do campo Texto, e as variáveis usam a mesma grade do e-mail
 
 ## 2026-12-06
