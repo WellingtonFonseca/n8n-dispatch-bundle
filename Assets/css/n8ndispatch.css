@@ -496,11 +496,6 @@ a[data-n8n-status-action]:hover * {
     display: block;
 }
 
-/* The help under the label of the SMS and HSM text: 14px like the Calculation list, so it is read. */
-.form-group p.help-block.n8ndispatch-text-help {
-    font-size: 14px;
-}
-
 /* A long first value (a 1500-character variable) would stretch the table and push the input off the modal: the cell
    breaks the text and loses height instead of width (its width is capped so the input column keeps room), scrolling inside itself. */
 .n8ndispatch-resend-first {

@@ -216,13 +216,15 @@
                                  data-sequence-zero-text="{{ 'mautic.n8ndispatch.template.error.variables_zero'|trans({}, 'validators') }}"
                                  data-sequence-limit-text="{{ 'mautic.n8ndispatch.template.error.variables_limit'|trans({}, 'validators') }}"
                                  data-unmapped-alert-text="{{ 'mautic.n8ndispatch.template.alert.unmapped_variables'|trans({}, 'validators') }}"></div>
-                            {# Core's form_row, with the help between the label and the textarea. #}
+                            {# Core's form_row (label + textarea) at 7/12, the help in an alert-info at 3/12 on its right. #}
                             <div class="row" id="n8ndispatch-hsm-text-row">
-                                <div class="form-group col-xs-12{{ form.text.vars.errors|length ? ' has-error' : '' }}">
+                                <div class="form-group col-xs-7{{ form.text.vars.errors|length ? ' has-error' : '' }}">
                                     {{ form_label(form.text) }}
-                                    <p class="help-block n8ndispatch-text-help">{{ 'mautic.n8ndispatch.hsmtemplate.text.help'|trans }}</p>
                                     {{ form_widget(form.text) }}
                                     {{ form_errors(form.text) }}
+                                </div>
+                                <div class="col-xs-3">
+                                    <div class="alert alert-info">{{ 'mautic.n8ndispatch.hsmtemplate.text.help'|trans }}</div>
                                 </div>
                             </div>
                         </div>
