@@ -640,6 +640,10 @@ a[data-n8n-status-action]:hover * {
     align-items: flex-start;
     min-width: 0;
 }
+.n8ndispatch-vgrid-row > .panel-body {
+    padding-top: 7.5px;
+    padding-bottom: 7.5px;
+}
 .n8ndispatch-vgrid-row > .panel-body::before,
 .n8ndispatch-vgrid-row > .panel-body::after {
     display: none;
