@@ -5,6 +5,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 ## 2026-12-08
 <!-- v0.28.1 -->
 <!-- v0.29.0 -->
+<!-- v0.30.0 -->
 - Modelo HSM e Modelo SMS: o aviso sobre placeholders do texto agora aparece em um alerta azul à direita do campo Texto, e as variáveis usam a mesma grade do e-mail (no SMS, os campos Provedor e Número também ficam mais estreitos)
 
 ## 2026-12-06
