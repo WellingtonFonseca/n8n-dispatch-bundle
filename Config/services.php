@@ -65,9 +65,12 @@ return function (ContainerConfigurator $configurator): void {
     $services->set(MauticPlugin\N8nDispatchBundle\Service\Alert\AlertThrottle::class)
         ->args([service('mautic.helper.cache_storage')]);
 
-    // Doctrine does not pick up an EventSubscriber by autoconfiguration here (core tags its own the same way).
+    // A listener, not a subscriber: Doctrine builds every subscriber when the connection opens, and this one needs the
+    // EntityManager, which needs that same connection: the container would build a second connection, and the
+    // EntityManager would no longer share the connection every service gets by autowiring. A listener is built only
+    // when preUpdate fires.
     $services->get(MauticPlugin\N8nDispatchBundle\EventListener\TemplateRenameSubscriber::class)
-        ->tag('doctrine.event_subscriber');
+        ->tag('doctrine.event_listener', ['event' => 'preUpdate']);
 
     // The DialogHSM plugin is optional. Where its classes exist the gateway is the real one; anywhere else it is the
     // null gateway and nothing of Service/Provider/Dialog/ is read or autoloaded. The class name is a string on purpose:
