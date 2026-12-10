@@ -68,37 +68,25 @@
     margin: 4px 0 0;
 }
 
-/* Columns: Type, Status, Id, Date, Message. The first four have a fixed width,
-   wide enough for their content (the badge, a full date and time); Message
-   gets the rest of the width and wraps, and so do long ids. */
+/* History table (same layout as the Mirror's): Date, Type, Status, Request, Response. The first three have a fixed width;
+   Request and Response share the rest, and the JSON blocks wrap like the Mirror's. */
 .n8ndispatch-callback-history-table th:nth-child(1),
 .n8ndispatch-callback-history-table td:nth-child(1) {
-    width: 120px;
-}
-
-.n8ndispatch-callback-history-table th:nth-child(2),
-.n8ndispatch-callback-history-table td:nth-child(2) {
-    width: 130px;
-}
-
-.n8ndispatch-callback-history-table th:nth-child(3),
-.n8ndispatch-callback-history-table td:nth-child(3) {
-    width: 130px;
-}
-
-.n8ndispatch-callback-history-table th:nth-child(4),
-.n8ndispatch-callback-history-table td:nth-child(4) {
     width: 140px;
 }
 
-.n8ndispatch-callback-history-table td:nth-child(3),
-.n8ndispatch-callback-history-table td:nth-child(5) {
+.n8ndispatch-callback-history-table th:nth-child(2),
+.n8ndispatch-callback-history-table td:nth-child(2),
+.n8ndispatch-callback-history-table th:nth-child(3),
+.n8ndispatch-callback-history-table td:nth-child(3) {
+    width: 130px;
     overflow-wrap: anywhere;
 }
 
-/* The block of a message inside the table has no gap above it (the cell has its own padding). */
-.n8ndispatch-callback-history-table .n8ndispatch-timeline-json.n8ndispatch-callback-message {
+.n8ndispatch-callback-history-table .n8ndispatch-timeline-json.n8ndispatch-history-block {
     margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* Titles of the Callback sections ('Callback', 'Callback Meta', 'Histórico'):
