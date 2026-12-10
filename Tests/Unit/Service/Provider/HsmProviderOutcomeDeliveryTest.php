@@ -20,46 +20,26 @@ class HsmProviderOutcomeDeliveryTest extends TestCase
     {
         $card = ['mode' => 'infobip', 'outcome' => $outcome];
         if (null !== $state) {
+            // A leftover report of the old tracking: it must change nothing now.
             $card['delivery'] = ['state' => $state, 'kind' => $kind];
         }
 
         return ['n8ndispatch' => $card];
     }
 
-    public function testDeliveryOfIsNullWithoutAReport(): void
+    public function testTheShownOutcomeIsWhatTheProviderAnsweredAtSendTime(): void
     {
-        $this->assertNull(HsmProviderOutcome::deliveryOf($this->meta('sent')));
-        $this->assertNull(HsmProviderOutcome::deliveryOf(['n8ndispatch' => ['delivery' => 'x']]));
-        $this->assertSame('delivered', HsmProviderOutcome::deliveryOf($this->meta('sent', 'delivered'))['state']);
-    }
-
-    public function testAnAcceptedMessageThatWasNotDeliveredShowsAsFailed(): void
-    {
-        foreach (['undelivered', 'expired', 'rejected'] as $state) {
-            $this->assertSame('failed', HsmProviderOutcome::shownOutcomeOf($this->meta('sent', $state, 'temporary')), $state);
+        foreach (['undelivered', 'expired', 'rejected', 'delivered', 'pending'] as $state) {
+            $this->assertSame('sent', HsmProviderOutcome::shownOutcomeOf($this->meta('sent', $state, 'temporary')), $state);
         }
-    }
-
-    public function testDeliveredOrPendingKeepsSent(): void
-    {
-        $this->assertSame('sent', HsmProviderOutcome::shownOutcomeOf($this->meta('sent', 'delivered')));
-        $this->assertSame('sent', HsmProviderOutcome::shownOutcomeOf($this->meta('sent', 'pending')));
         $this->assertSame('sent', HsmProviderOutcome::shownOutcomeOf($this->meta('sent')));
+        $this->assertSame('failed', HsmProviderOutcome::shownOutcomeOf($this->meta('failed')));
     }
 
-    public function testResendIsOpenForARefusalAndForATemporaryDeliveryError(): void
+    public function testResendIsOpenOnlyForAMessageTheProviderRefused(): void
     {
         $this->assertTrue(HsmProviderOutcome::canResend($this->meta('failed')));
-        $this->assertTrue(HsmProviderOutcome::canResend($this->meta('sent', 'undelivered', 'temporary')));
-    }
-
-    public function testResendIsClosedForAPermanentOrAccountDeliveryErrorAndForDeliveredMessages(): void
-    {
-        foreach (['contact_bounce', 'contact_unsubscribe', 'permanent_other', 'account'] as $kind) {
-            $this->assertFalse(HsmProviderOutcome::canResend($this->meta('sent', 'undelivered', $kind)), $kind);
-        }
-        $this->assertFalse(HsmProviderOutcome::canResend($this->meta('sent', 'delivered')));
-        $this->assertFalse(HsmProviderOutcome::canResend($this->meta('sent', 'pending')));
         $this->assertFalse(HsmProviderOutcome::canResend($this->meta('sent')));
+        $this->assertFalse(HsmProviderOutcome::canResend($this->meta('sent', 'undelivered', 'temporary')));
     }
 }
