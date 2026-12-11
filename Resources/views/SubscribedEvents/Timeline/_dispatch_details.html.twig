@@ -146,7 +146,8 @@
     {# Same layout as the Mirror event History (MirrorEvent/details.html.twig): Date | Type | Status | Request | Response. #}
     {% set histJsonOptions = constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') %}
     {% set histN8n = item.metadata.n8ndispatch is defined ? item.metadata.n8ndispatch : null %}
-    {% set histRequest = histN8n is iterable ? histN8n|filter((value, key) => key not in ['response', 'httpStatusCode', 'templateCopyHash'])|json_encode(histJsonOptions) : '' %}
+    {# Request: the Body sent to n8n, as the Body block of the Details tab; a card with no n8n body (Mautic mailer, provider) has none. #}
+    {% set histRequest = histN8n is iterable and not n8ndispatch_is_direct(item.metadata) and not n8ndispatch_is_provider(item.metadata) ? histN8n|filter((value, key) => key not in ['response', 'httpStatusCode', 'templateCopyHash'])|json_encode(histJsonOptions) : '' %}
     <div class="panel shd-none mb-0">
     <table class="table table-hover mb-0 n8ndispatch-callback-history-table">
         <thead>
@@ -191,11 +192,10 @@
                         {{ (isDispatch ? 'mautic.n8ndispatch.timeline.status.' ~ (entry.outcome == 'success' ? 'success' : 'failed') : 'mautic.n8ndispatch.timeline.callback.outcome.' ~ entry.outcome)|trans }}
                     </span>
                     {% endif %}
-                    {# A callback's text message sits under its badge (as the reason does in the Mirror); any other content goes in Response. #}
-                    {% if not isDispatch and entry.message is string and entry.message != '' %}<div class="text-muted small">{{ entry.message }}</div>{% endif %}
                 </td>
                 <td>{% if isDispatch and histRequest %}<pre class="n8ndispatch-timeline-json n8ndispatch-history-block">{{ histRequest }}</pre>{% endif %}</td>
-                {% set cellText = (isDispatch or entry.message is not string) ? n8ndispatch_history_text(entry) : '' %}
+                {# What n8n answered: the dispatch's response (and who resent it), or the {message: ...} a callback carried. #}
+                {% set cellText = n8ndispatch_history_text(entry) %}
                 <td>{% if cellText %}<pre class="n8ndispatch-timeline-json n8ndispatch-history-block">{{ cellText }}</pre>{% endif %}</td>
             </tr>
         {% endfor %}
