@@ -147,6 +147,8 @@
     {% set histJsonOptions = constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') %}
     {# Request: the Body sent to n8n, as the Body block of the Details tab; a card with no n8n body (Mautic mailer, provider) has none. #}
     {% set histRequest = n8n is iterable and not n8ndispatch_is_direct(item.metadata) and not n8ndispatch_is_provider(item.metadata) ? n8n|filter((value, key) => key not in ['response', 'httpStatusCode', 'templateCopyHash'])|json_encode(histJsonOptions) : '' %}
+    {# The metadata body is the one last sent: only the newest dispatch that really went out shows it (older attempts/resends, test and paused rows sent nothing or another body). #}
+    {% set newestSent = historyEntries|filter(e => e.kind == 'dispatch' and e.outcome not in ['test', 'paused'])|first %}
     <div class="panel shd-none mb-0">
     <table class="table table-hover mb-0 n8ndispatch-callback-history-table">
         <thead>
@@ -191,7 +193,7 @@
                     </span>
                     {% endif %}
                 </td>
-                <td>{% if isDispatch and histRequest %}<pre class="n8ndispatch-timeline-json n8ndispatch-history-block">{{ histRequest }}</pre>{% endif %}</td>
+                <td>{% if isDispatch and histRequest and newestSent and entry == newestSent %}<pre class="n8ndispatch-timeline-json n8ndispatch-history-block">{{ histRequest }}</pre>{% endif %}</td>
                 {# What n8n answered: the dispatch's response (and who resent it), or the {message: ...} a callback carried. #}
                 {% set cellText = n8ndispatch_history_text(entry) %}
                 <td>{% if cellText %}<pre class="n8ndispatch-timeline-json n8ndispatch-history-block">{{ cellText }}</pre>{% endif %}</td>
