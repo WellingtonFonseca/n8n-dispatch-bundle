@@ -2,6 +2,9 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-10
+- Histórico do disparo (cartão do disparo e Timeline do contato): a tabela agora segue o layout do histórico do Mirror, com colunas Data, Tipo (Disparo ou Callback, com o ID abaixo), Status (com a mensagem abaixo), Requisição e Resposta; a Requisição mostra o corpo enviado ao n8n apenas no último disparo realmente enviado
+
 ## 2026-12-08
 <!-- v0.28.1 -->
 <!-- v0.29.0 -->
