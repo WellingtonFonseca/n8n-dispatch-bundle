@@ -171,7 +171,7 @@
                     {%- else -%}
                         <span class="mp-badge {{ 'pending'|badge_color }}">{{ (entry.refType == 'logSendHsmId' or entry.refType == 'logSendHsmUuid' ? 'mautic.n8ndispatch.timeline.callback.ref.' ~ entry.refType : 'mautic.n8ndispatch.timeline.callback')|trans }}</span>
                     {%- endif -%}
-                    {% if entry.refValue %}<div class="text-muted small">{{ entry.refValue }}</div>{% endif %}
+                    {% if entry.refValue %}<div class="text-muted small">{{ 'mautic.n8ndispatch.timeline.history.id'|trans }}: {{ entry.refValue }}</div>{% endif %}
                 </td>
                 <td>
                     {#

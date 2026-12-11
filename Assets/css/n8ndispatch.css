@@ -68,19 +68,22 @@
     margin: 4px 0 0;
 }
 
-/* History table (same layout as the Mirror's): Date, Type, Status, Request, Response. The first three have a fixed width;
-   Request and Response share the rest, and the JSON blocks wrap like the Mirror's. */
+/* History table (same layout as the Mirror's): Date, Type, Status, Request, Response. Only Date has a fixed width (Mirror has none for the
+   others); the JSON blocks wrap like the Mirror's. */
 .n8ndispatch-callback-history-table th:nth-child(1),
 .n8ndispatch-callback-history-table td:nth-child(1) {
     width: 140px;
 }
 
 .n8ndispatch-callback-history-table th:nth-child(2),
-.n8ndispatch-callback-history-table td:nth-child(2),
+.n8ndispatch-callback-history-table td:nth-child(2) {
+    width: 150px;
+    overflow-wrap: anywhere;
+}
+
 .n8ndispatch-callback-history-table th:nth-child(3),
 .n8ndispatch-callback-history-table td:nth-child(3) {
     width: 130px;
-    overflow-wrap: anywhere;
 }
 
 .n8ndispatch-callback-history-table .n8ndispatch-timeline-json.n8ndispatch-history-block {
