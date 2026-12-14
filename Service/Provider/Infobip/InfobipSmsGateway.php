@@ -79,7 +79,7 @@ final class InfobipSmsGateway implements SmsProviderGateway
                 return SmsSendResult::refused(sprintf('The Infobip number #%d does not exist or is not published.', $request->numberId));
             }
 
-            $answer = $this->sender->send($number, $request->contactId, $request->phone, $request->text, ['source' => 'n8n-dispatch', 'campaignLogId' => $request->logId]);
+            $answer = $this->sender->send($number, $request->contactId, $request->phone, $request->text, ['source' => 'n8n-dispatch', 'origin' => $request->origin, 'campaignLogId' => $request->logId]);
         } catch (\Throwable $e) {
             $this->logger->error('N8N Dispatch: the Infobip plugin failed while sending an SMS.', ['error' => $e->getMessage(), 'contact_id' => $request->contactId]);
 

@@ -10,6 +10,10 @@ namespace MauticPlugin\N8nDispatchBundle\Service\Provider;
  */
 final class SmsSendRequest
 {
+    /** What the send is, told to the provider so it can tell campaign sends from segment sends (the Infobip plugin requires it). */
+    public const ORIGIN_CAMPAIGN = 'campaign';
+    public const ORIGIN_SEGMENT  = 'segment';
+
     public function __construct(
         public readonly int $contactId,
         public readonly string $phone,
@@ -19,12 +23,14 @@ final class SmsSendRequest
         public readonly ?int $campaignEventId,
         /** The campaign log of the dispatch: the provider sends it back with the delivery report. Not part of the body the log shows. */
         public readonly ?int $logId = null,
+        /** ORIGIN_*: this plugin only sends from a campaign step today. Not part of the body the log shows. */
+        public readonly string $origin = self::ORIGIN_CAMPAIGN,
     ) {
     }
 
     public function withLogId(?int $logId): self
     {
-        return new self($this->contactId, $this->phone, $this->text, $this->numberId, $this->campaignId, $this->campaignEventId, $logId);
+        return new self($this->contactId, $this->phone, $this->text, $this->numberId, $this->campaignId, $this->campaignEventId, $logId, $this->origin);
     }
 
     /**
