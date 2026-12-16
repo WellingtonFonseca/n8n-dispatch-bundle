@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-16
+<!-- v0.34.0 -->
 - Envio por n8n: o e-mail enviado pelo n8n agora é marcado com a origem n8n-dispatch, e o Mirror deixa de registrá-lo
 - Envio de HSM direto pelo DialogHSM: o plugin agora avisa o Mirror quando o DialogHSM aceita a mensagem (primeiro envio e reenvio), para o Mirror registrar o evento
 
