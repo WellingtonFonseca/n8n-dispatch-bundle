@@ -33,6 +33,8 @@ final class HsmSendRequest
         public readonly ?int $campaignId,
         public readonly ?int $campaignEventId,
         array $buttonVariables = [],
+        public readonly ?int $logId = null,
+        public readonly bool $resend = false,
     ) {
         // The other plugin takes the variables as a list in the order of the numbers: {{2}} before {{1}} would swap them.
         ksort($variables, SORT_NUMERIC);
@@ -81,7 +83,7 @@ final class HsmSendRequest
      *
      * @param array<string, mixed> $data
      */
-    public static function fromArray(array $data, ?int $campaignId, ?int $campaignEventId): ?self
+    public static function fromArray(array $data, ?int $campaignId, ?int $campaignEventId, ?int $logId = null, bool $resend = false): ?self
     {
         foreach (['contact_id', 'phone', 'language', 'template', 'type', 'whatsapp_number_id'] as $key) {
             if (!isset($data[$key]) || !is_scalar($data[$key])) {
@@ -93,7 +95,7 @@ final class HsmSendRequest
         $cards     = is_array($data['cards'] ?? null) ? array_values($data['cards']) : [];
         $buttons   = is_array($data['button_variables'] ?? null) ? $data['button_variables'] : [];
 
-        return new self((int) $data['contact_id'], (string) $data['phone'], (string) $data['language'], (string) $data['template'], (string) $data['type'], $variables, $cards, (int) $data['whatsapp_number_id'], $campaignId, $campaignEventId, $buttons);
+        return new self((int) $data['contact_id'], (string) $data['phone'], (string) $data['language'], (string) $data['template'], (string) $data['type'], $variables, $cards, (int) $data['whatsapp_number_id'], $campaignId, $campaignEventId, $buttons, $logId, $resend);
     }
 
     /**
@@ -101,7 +103,7 @@ final class HsmSendRequest
      */
     public function withVariables(array $variables): self
     {
-        return new self($this->contactId, $this->phone, $this->language, $this->template, $this->type, $variables, $this->cards, $this->numberId, $this->campaignId, $this->campaignEventId, $this->buttonVariables);
+        return new self($this->contactId, $this->phone, $this->language, $this->template, $this->type, $variables, $this->cards, $this->numberId, $this->campaignId, $this->campaignEventId, $this->buttonVariables, $this->logId, $this->resend);
     }
 
     /**
@@ -122,7 +124,7 @@ final class HsmSendRequest
             }
         }
 
-        return new self($this->contactId, $this->phone, $this->language, $this->template, $this->type, $this->variables, $this->cards, $this->numberId, $this->campaignId, $this->campaignEventId, $buttons);
+        return new self($this->contactId, $this->phone, $this->language, $this->template, $this->type, $this->variables, $this->cards, $this->numberId, $this->campaignId, $this->campaignEventId, $buttons, $this->logId, $this->resend);
     }
 
     /**

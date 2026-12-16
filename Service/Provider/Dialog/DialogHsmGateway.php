@@ -11,6 +11,7 @@ use MauticPlugin\DialogHSMBundle\Entity\WhatsAppNumber;
 use MauticPlugin\DialogHSMBundle\Integration\DialogHSMIntegration;
 use MauticPlugin\DialogHSMBundle\Message\SendWhatsAppMessage;
 use MauticPlugin\DialogHSMBundle\MessageHandler\SendWhatsAppMessageHandler;
+use MauticPlugin\N8nDispatchBundle\N8nDispatchEvents;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendRequest;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendResult;
@@ -151,9 +152,11 @@ final class DialogHsmGateway implements HsmProviderGateway
                 'number_id'         => $request->numberId,
                 'campaign_id'       => $request->campaignId,
                 'campaign_event_id' => $request->campaignEventId,
-            ]), 'dialoghsm.direct_send_handled');
+                'log_id'            => $request->logId,
+                'resend'            => $request->resend,
+            ]), N8nDispatchEvents::ON_PROVIDER_HSM_SENT);
         } catch (\Throwable $e) {
-            $this->logger->error('N8N Dispatch: a listener of dialoghsm.direct_send_handled failed.', ['error' => $e->getMessage()]);
+            $this->logger->error('N8N Dispatch: a listener of the provider HSM sent event failed.', ['error' => $e->getMessage()]);
         }
     }
 

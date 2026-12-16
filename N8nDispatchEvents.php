@@ -23,4 +23,16 @@ final class N8nDispatchEvents
      * action — see EventListener/HsmCampaignTriggerSubscriber.php.
      */
     public const ON_CAMPAIGN_TRIGGER_HSM_SEND = 'mautic.n8ndispatch.on_campaign_trigger_hsm_send';
+
+    /**
+     * Fired when the DialogHSM accepted a send made through the provider gateway: the first send of a campaign HSM and
+     * a resend alike (see Service/Provider/Dialog/DialogHsmGateway.php). The subject is the HsmSendRequest. It fires
+     * BEFORE the caller persists the campaign log: a listener must not flush or close the shared EntityManager.
+     *
+     * Arguments: contact_id (int), phone (string), wamid (?string, null when the provider gave none), template (string),
+     * number_id (int), campaign_id (?int), campaign_event_id (?int), log_id (?int, the LeadEventLog of the send, null
+     * if unknown), resend (bool, true when it is ProviderResender sending the same log again: the parent event is
+     * already known).
+     */
+    public const ON_PROVIDER_HSM_SENT = 'mautic.n8ndispatch.on_provider_hsm_sent';
 }

@@ -61,7 +61,7 @@ class ProviderResender
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.provider_not_available');
         }
 
-        $request = HsmSendRequest::fromArray((array) ($metadata['n8ndispatch']['request'] ?? []), $log->getEvent()->getCampaign()->getId(), $log->getEvent()->getId());
+        $request = HsmSendRequest::fromArray((array) ($metadata['n8ndispatch']['request'] ?? []), $log->getEvent()->getCampaign()->getId(), $log->getEvent()->getId(), $log->getId(), true);
 
         if (null === $request) {
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.no_body');

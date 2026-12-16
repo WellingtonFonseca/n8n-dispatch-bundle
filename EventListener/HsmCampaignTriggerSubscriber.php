@@ -190,7 +190,7 @@ class HsmCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
      */
     protected function dispatchThroughProvider(PendingEvent $event, LeadEventLog $log, Lead $contact, Campaign $campaign, string $status, array $step, string $phone, array $variables): void
     {
-        $request = $this->providerRequest($contact, $phone, $step, $variables, $campaign->getId(), $event->getEvent()->getId());
+        $request = $this->providerRequest($contact, $phone, $step, $variables, $campaign->getId(), $event->getEvent()->getId(), $log->getId());
         $empty   = $request->firstEmptyVariable();
 
         // The Meta refuses a parameter with no text: the call would only fail and leave a failed log on the other plugin.
@@ -213,7 +213,7 @@ class HsmCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
      * @param array<string, mixed>  $step
      * @param array<string, string> $variables
      */
-    private function providerRequest(Lead $contact, string $phone, array $step, array $variables, ?int $campaignId, ?int $campaignEventId): HsmSendRequest
+    private function providerRequest(Lead $contact, string $phone, array $step, array $variables, ?int $campaignId, ?int $campaignEventId, ?int $logId = null): HsmSendRequest
     {
         // The mapping rows of the buttons are named button_<position>_<kind> (button_1_url): they are not {{n}} of the body.
         $buttons = [];
@@ -238,6 +238,7 @@ class HsmCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
             campaignId: $campaignId,
             campaignEventId: $campaignEventId,
             buttonVariables: $buttons,
+            logId: $logId,
         );
     }
 
