@@ -15,6 +15,8 @@ use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendRequest;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendResult;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\GenericEvent;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The gateway of an instance that has the DialogHSM plugin. It is the only class of this plugin that names that
@@ -43,6 +45,7 @@ final class DialogHsmGateway implements HsmProviderGateway
         private readonly EntityManagerInterface $entityManager,
         private readonly SendWhatsAppMessageHandler $handler,
         private readonly LoggerInterface $logger,
+        private readonly ?EventDispatcherInterface $dispatcher = null,
     ) {
     }
 
@@ -125,10 +128,33 @@ final class DialogHsmGateway implements HsmProviderGateway
         }
 
         if (!empty($answer['success'])) {
+            $this->announce($request, $answer['wamid'] ?? null);
+
             return HsmSendResult::accepted($answer['wamid'] ?? null, $answer['http_status'] ?? null, $answer['response'] ?? null);
         }
 
         return HsmSendResult::refused(($answer['error'] ?? '') ?: 'The DialogHSM refused the message.', $answer['http_status'] ?? null, $answer['response'] ?? null);
+    }
+
+    /**
+     * Tells listeners (the Mirror) a direct send was accepted: this path never goes through a Mautic campaign send, so the
+     * Mirror would not know the parent event. A listener failure never undoes a message already sent.
+     */
+    private function announce(HsmSendRequest $request, mixed $wamid): void
+    {
+        try {
+            $this->dispatcher?->dispatch(new GenericEvent($request, [
+                'contact_id'        => $request->contactId,
+                'phone'             => $request->phone,
+                'wamid'             => $wamid,
+                'template'          => $request->template,
+                'number_id'         => $request->numberId,
+                'campaign_id'       => $request->campaignId,
+                'campaign_event_id' => $request->campaignEventId,
+            ]), 'dialoghsm.direct_send_handled');
+        } catch (\Throwable $e) {
+            $this->logger->error('N8N Dispatch: a listener of dialoghsm.direct_send_handled failed.', ['error' => $e->getMessage()]);
+        }
     }
 
     /**

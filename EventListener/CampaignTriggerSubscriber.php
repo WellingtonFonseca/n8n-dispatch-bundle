@@ -351,6 +351,8 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
         $stat->setTrackingHash($idHash);
         $stat->setDateSent(new \DateTime());
         $stat->setIsFailed($isFailed);
+        // The Mirror skips events whose Stat has this source: an n8n send is not the Mirror's to register (n8n 'Enviar por').
+        $stat->setSource('n8n-dispatch');
 
         if (null !== $templateCopyHash) {
             $stat->setStoredCopy($this->entityManager->getReference(Copy::class, $templateCopyHash));
