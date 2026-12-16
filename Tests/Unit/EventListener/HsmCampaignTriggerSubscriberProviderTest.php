@@ -114,8 +114,9 @@ class HsmCampaignTriggerSubscriberProviderTest extends TestCase
 
         $log = new LeadEventLog();
         $log->setLead($contact);
+        (new \ReflectionProperty(LeadEventLog::class, 'id'))->setValue($log, 77);
 
-        return new PendingEvent(new ActionAccessor([]), $event, new ArrayCollection([$log]));
+        return new PendingEvent(new ActionAccessor([]), $event, new ArrayCollection([77 => $log]));
     }
 
     public function testAProductionStepHandsTheMessageToTheProviderAndPasses(): void
@@ -130,7 +131,9 @@ class HsmCampaignTriggerSubscriberProviderTest extends TestCase
                     && [1 => 'Ana', 2 => 'Curso X'] === $request->variables
                     && 3 === $request->numberId
                     && 11 === $request->campaignId
-                    && 22 === $request->campaignEventId;
+                    && 22 === $request->campaignEventId
+                    && 77 === $request->logId
+                    && false === $request->resend;
             }))
             ->willReturn(HsmSendResult::accepted('wamid.X', 200, ['messages' => [['id' => 'wamid.X']]]));
         // The webhook of n8n is not read, nothing is posted and nothing is tracked.

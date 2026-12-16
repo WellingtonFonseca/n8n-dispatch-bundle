@@ -479,6 +479,8 @@ class CampaignTriggerSubscriberTest extends TestCase
                 $this->assertSame($email, $stat->getEmail());
                 $this->assertSame('contact@example.test', $stat->getEmailAddress());
                 $this->assertNotEmpty($stat->getTrackingHash());
+                // The Mirror ignores Stats of this source: an n8n send is not its to register.
+                $this->assertSame('n8n-dispatch', $stat->getSource());
 
                 return true;
             }));

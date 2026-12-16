@@ -18,7 +18,10 @@ use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmSendRequest;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use MauticPlugin\N8nDispatchBundle\N8nDispatchEvents;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\EventDispatcher\GenericEvent;
 
 /**
  * Needs the DialogHSM plugin next to this one: the gateway names its classes. Without it the test is skipped, which is
@@ -438,5 +441,75 @@ class DialogHsmGatewayTest extends TestCase
             $this->assertFalse($result->accepted, $type);
             $this->assertStringContainsString($ext, (string) $result->error);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     *
+     * @return list<GenericEvent> the events heard by a listener of ON_PROVIDER_HSM_SENT
+     */
+    private function sendListening(array $answer, ?\Closure $extra = null, ?HsmSendRequest $request = null): array
+    {
+        $this->readyToSend();
+        $this->handlerAnswers($answer);
+        $dispatcher = new EventDispatcher();
+        $heard      = [];
+        $dispatcher->addListener(N8nDispatchEvents::ON_PROVIDER_HSM_SENT, function (GenericEvent $e) use (&$heard): void {
+            $heard[] = $e;
+        });
+        if (null !== $extra) {
+            $dispatcher->addListener(N8nDispatchEvents::ON_PROVIDER_HSM_SENT, $extra, 10);
+        }
+        $gateway = new DialogHsmGateway($this->integrations, $this->entityManager, $this->handler, $this->logger, $dispatcher);
+        $gateway->send($request ?? $this->request());
+
+        return $heard;
+    }
+
+    public function testAnAcceptedSendIsAnnouncedWithTheDataTheMirrorNeeds(): void
+    {
+        $request = new HsmSendRequest(7, '11999990001', 'pt_BR', 'welcome_v1', 'text', ['1' => 'Ana'], [], 3, 11, 22, [], 99, true);
+        $heard   = $this->sendListening(['success' => true, 'wamid' => 'wamid.X', 'http_status' => 200], null, $request);
+
+        $this->assertCount(1, $heard);
+        $this->assertSame($request, $heard[0]->getSubject());
+        $this->assertSame(
+            ['contact_id' => 7, 'phone' => '11999990001', 'wamid' => 'wamid.X', 'template' => 'welcome_v1', 'number_id' => 3, 'campaign_id' => 11, 'campaign_event_id' => 22, 'log_id' => 99, 'resend' => true],
+            $heard[0]->getArguments()
+        );
+    }
+
+    public function testAFirstSendIsAnnouncedAsNotAResendWithNoLog(): void
+    {
+        $heard = $this->sendListening(['success' => true, 'wamid' => null, 'http_status' => 200]);
+
+        $this->assertCount(1, $heard);
+        $this->assertFalse($heard[0]->getArgument('resend'));
+        $this->assertNull($heard[0]->getArgument('log_id'));
+        $this->assertNull($heard[0]->getArgument('wamid'));
+    }
+
+    public function testARefusedSendIsNotAnnounced(): void
+    {
+        $heard = $this->sendListening(['success' => false, 'error' => 'no', 'http_status' => 400, 'wamid' => null]);
+
+        $this->assertSame([], $heard);
+    }
+
+    public function testAListenerFailureNeverUndoesAMessageAlreadySent(): void
+    {
+        $this->logger->expects($this->once())->method('error');
+        $this->readyToSend();
+        $this->handlerAnswers(['success' => true, 'wamid' => 'wamid.X', 'http_status' => 200]);
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(N8nDispatchEvents::ON_PROVIDER_HSM_SENT, static function (): void {
+            throw new \RuntimeException('boom');
+        });
+        $gateway = new DialogHsmGateway($this->integrations, $this->entityManager, $this->handler, $this->logger, $dispatcher);
+
+        $result = $gateway->send($this->request());
+
+        $this->assertTrue($result->accepted);
+        $this->assertSame('wamid.X', $result->wamid);
     }
 }

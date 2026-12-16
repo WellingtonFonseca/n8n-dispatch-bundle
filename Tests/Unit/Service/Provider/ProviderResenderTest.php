@@ -116,6 +116,17 @@ class ProviderResenderTest extends TestCase
         $this->assertGreaterThan(new \DateTime('2021-01-01'), $log->getDateTriggered());
     }
 
+    public function testTheResentRequestCarriesTheLogAndIsMarkedAsAResend(): void
+    {
+        [$resender, $log] = $this->resender(HsmSendResult::accepted('w', 200, null));
+        (new \ReflectionProperty($log, 'id'))->setValue($log, 321);
+
+        $resender->resend($log, null, 'N', null);
+
+        $this->assertSame(321, $this->sent->logId);
+        $this->assertTrue($this->sent->resend);
+    }
+
     public function testTheRequestSentCarriesTheIdsOfTheCampaignAndTheStep(): void
     {
         [$resender, $log] = $this->resender(HsmSendResult::accepted(null, 200, null));
