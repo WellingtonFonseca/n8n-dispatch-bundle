@@ -31,8 +31,8 @@ final class N8nDispatchEvents
      *
      * Arguments: contact_id (int), phone (string), wamid (?string, null when the provider gave none), template (string),
      * number_id (int), campaign_id (?int), campaign_event_id (?int), log_id (?int, the LeadEventLog of the send, null
-     * if unknown), resend (bool, true when it is ProviderResender sending the same log again: the parent event is
-     * already known).
+     * if unknown), resend (bool, true: accepted resend of a log whose first send was refused; Mirror must register the
+     * parent event on it as well).
      */
     public const ON_PROVIDER_HSM_SENT = 'mautic.n8ndispatch.on_provider_hsm_sent';
 }

@@ -138,8 +138,9 @@ final class DialogHsmGateway implements HsmProviderGateway
     }
 
     /**
-     * Tells listeners (the Mirror) a direct send was accepted: this path never goes through a Mautic campaign send, so the
-     * Mirror would not know the parent event. A listener failure never undoes a message already sent.
+     * Tells listeners (the Mirror) the DialogHSM accepted a send made through this gateway, first send or resend (see
+     * N8nDispatchEvents::ON_PROVIDER_HSM_SENT; resend=true is the accepted resend of a log whose first send was refused, so
+     * the Mirror must register the parent event on it as well). A listener failure never undoes a message already sent.
      */
     private function announce(HsmSendRequest $request, mixed $wamid): void
     {
