@@ -62,16 +62,19 @@ class SegmentEmailVariablesSubscriber implements EventSubscriberInterface
             return;
         }
 
+        // A segment Email has no Custom Object variable: a contact can have several items and nothing says which one the Email is about.
+        // One saved earlier goes out as an empty text.
         $mapping = $this->mappingOf($email);
         $values  = [];
+        $mapped  = array_filter($mapping, static fn ($entry): bool => !is_array($entry) || 'custom_object' !== ($entry['source'] ?? null));
 
         try {
             // Nothing mapped: no contact load, only the unsubscribe token below (an Email saved with the n8n footer).
-            $contact = [] === $mapping ? null : $this->leadModel->getEntity($leadId);
+            $contact = [] === $mapped ? null : $this->leadModel->getEntity($leadId);
 
             if (null !== $contact) {
                 $values = $this->variableResolver->resolveAll(
-                    $mapping,
+                    $mapped,
                     $contact,
                     $email->getLists(),
                     '<br>',

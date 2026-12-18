@@ -192,6 +192,7 @@
                     return;
                 }
 
+                response.noCustomObject = 'list' === mQuery('input[name="emailform[emailType]"]').filter('[type=hidden], :checked').val();
                 shared.renderVariablesFromResponse($el, response, true);
             });
         }
