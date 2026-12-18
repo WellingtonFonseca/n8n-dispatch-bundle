@@ -11,7 +11,7 @@ use Mautic\CoreBundle\Entity\CommonRepository;
  */
 class EventLogEntryRepository extends CommonRepository
 {
-    public const KEEP_DAYS = 7;
+    public const KEEP_DAYS = 30;
 
     /** Rows a screen or a downloaded file may hold: the filter narrows it, the cap keeps a file sendable. */
     public const MAX_ROWS = 5000;

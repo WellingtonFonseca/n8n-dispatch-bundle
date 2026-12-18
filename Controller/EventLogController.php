@@ -19,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Backs the "Log" tab of the plugin settings: the rows of the step-by-step log as a CSV or an Excel file, oldest first.
  * Same permission as the settings screen itself. The period is whole days typed in the system language's date format, in
- * the system time zone; the table keeps UTC. No period = everything kept (7 days).
+ * the system time zone; the table keeps UTC. No period = everything kept (30 days).
  */
 class EventLogController extends CommonController
 {
