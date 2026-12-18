@@ -2,6 +2,10 @@
 
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
+## 2026-12-18
+- Email de segmento: agora é sempre enviado pelo próprio Mautic (rastreio, descadastro e Não Contatar do Mautic); o plugin só preenche as variáveis {{...}} de cada contato
+- Email de segmento: o campo Enviar por fica fixo em Mautic (desabilitado) com um alerta de aviso acima, e a origem Custom Object fica desabilitada nas variáveis
+
 ## 2026-12-16
 <!-- v0.34.0 -->
 - Envio por n8n: o e-mail enviado pelo n8n agora é marcado com a origem n8n-dispatch, e o Mirror deixa de registrá-lo
