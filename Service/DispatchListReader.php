@@ -95,6 +95,102 @@ class DispatchListReader
         return ['items' => $this->mapRows(array_slice($rows, $offset, $limit)), 'total' => count($rows), 'capped' => $capped];
     }
 
+    /** Contact columns the export always carries (when the instance has the field), before the ones the user picks. */
+    public const EXPORT_DEFAULT_FIELDS = ['phone', 'enro_academic_record'];
+
+    /**
+     * The published contact fields the export picker offers (and the only aliases an export may select).
+     *
+     * @return array<string, string> alias => label
+     */
+    public function contactFields(): array
+    {
+        $rows = $this->em->getConnection()->createQueryBuilder()
+            ->select('f.alias, f.label')
+            ->from(MAUTIC_TABLE_PREFIX.'lead_fields', 'f')
+            ->where('f.object = :object')
+            ->andWhere('f.is_published = 1')
+            ->setParameter('object', 'lead')
+            ->orderBy('f.label', 'ASC')
+            ->executeQuery()
+            ->fetchAllAssociative();
+
+        $fields = [];
+        foreach ($rows as $row) {
+            if (1 === preg_match('/^[a-z][a-z0-9_]*$/', (string) $row['alias'])) {
+                $fields[(string) $row['alias']] = (string) $row['label'];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Every row that matches the filters (newest first, at most $cap + 1 so the caller can tell the file was cut), in chunks,
+     * each item carrying 'contact' => alias => value for the given contact fields. Chunks keep the memory flat for a big export.
+     *
+     * @param list<string> $aliases already checked against contactFields()
+     *
+     * @return \Generator<int, list<array<string, mixed>>>
+     */
+    public function exportChunks(DispatchFilters $filters, array $aliases, int $cap): \Generator
+    {
+        $connection = $this->em->getConnection();
+        $select     = self::COLUMNS;
+        foreach ($aliases as $alias) {
+            $select .= ', ld.'.$connection->quoteIdentifier($alias).' AS '.$connection->quoteIdentifier('cf_'.$alias);
+        }
+
+        $attach = function (array $rows) use ($aliases): array {
+            $items = $this->mapRows($rows);
+            foreach ($items as $i => $item) {
+                foreach ($aliases as $alias) {
+                    $items[$i]['contact'][$alias] = $rows[$i]['cf_'.$alias] ?? null;
+                }
+            }
+
+            return $items;
+        };
+
+        if (null !== $filters->status) {
+            $rows = $this->filtered($filters)
+                ->select($select)
+                ->orderBy(self::ORDER_BY, self::NEWEST_FIRST)
+                ->addOrderBy('l.id', self::NEWEST_FIRST)
+                ->setMaxResults(self::STATUS_SCAN_LIMIT + 1)
+                ->executeQuery()
+                ->fetchAllAssociative();
+            $rows = $this->withStatus(array_slice($rows, 0, self::STATUS_SCAN_LIMIT), $filters->status);
+
+            foreach (array_chunk(array_slice($rows, 0, $cap + 1), 500) as $chunk) {
+                yield $attach($chunk);
+            }
+
+            return;
+        }
+
+        for ($offset = 0; $offset <= $cap; $offset += 1000) {
+            $rows = $this->filtered($filters)
+                ->select($select)
+                ->orderBy(self::ORDER_BY, self::NEWEST_FIRST)
+                ->addOrderBy('l.id', self::NEWEST_FIRST)
+                ->setFirstResult($offset)
+                ->setMaxResults(min(1000, $cap + 1 - $offset))
+                ->executeQuery()
+                ->fetchAllAssociative();
+
+            if ([] === $rows) {
+                return;
+            }
+
+            yield $attach($rows);
+
+            if (count($rows) < min(1000, $cap + 1 - $offset)) {
+                return;
+            }
+        }
+    }
+
     /**
      * What the filter bar offers: the campaigns and templates that have
      * dispatches steps, ready for <select>s.

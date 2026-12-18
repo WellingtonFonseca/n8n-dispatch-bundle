@@ -9,11 +9,13 @@ use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
+use MauticPlugin\N8nDispatchBundle\Service\DispatchExporter;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFilters;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchListReader;
 use MauticPlugin\N8nDispatchBundle\Service\ResendVariables;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -71,6 +73,7 @@ class DispatchController extends CommonController
                 'hasFilters'  => !$filters->isEmpty(),
                 'queryString' => [] === $query ? '' : '&'.http_build_query($query),
                 'options'     => $reader->filterOptions(),
+                'contactFields' => $reader->contactFields(),
                 'statuses'    => DispatchFilters::STATUSES,
             ],
             'contentTemplate' => '@N8nDispatch/Dispatch/list.html.twig',
@@ -80,6 +83,72 @@ class DispatchController extends CommonController
                 'route'         => $this->generateUrl('mautic_n8ndispatch.dispatch_index', ['page' => max(1, $page)] + $query),
             ],
         ]);
+    }
+
+    /**
+     * "Exportar": the rows the filters of the screen match (all pages) as CSV or Excel, with the contact fields (the defaults
+     * that exist in this instance plus the ones picked, ?fields=a,b). Same permission as the screen.
+     */
+    public function exportAction(Request $request, DispatchListReader $reader, DispatchExporter $exporter, CoreParametersHelper $params, TranslatorInterface $translator): Response
+    {
+        if (!$this->security->isGranted(self::PERMISSION)) {
+            return $this->accessDenied();
+        }
+
+        try {
+            $zone = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
+        } catch (\Throwable) {
+            $zone = new \DateTimeZone('UTC');
+        }
+
+        $filters = DispatchFilters::fromQuery($request->query->all(), $zone, LocaleConventions::dateFormat($translator->getLocale(), 'date'));
+        $fields  = $reader->contactFields();
+        $picked  = array_filter(array_map('trim', explode(',', (string) $request->query->get('fields', ''))), static fn (string $alias): bool => isset($fields[$alias]));
+        $aliases = array_values(array_unique(array_merge(array_filter(DispatchListReader::EXPORT_DEFAULT_FIELDS, static fn (string $alias): bool => isset($fields[$alias])), $picked)));
+        $header  = $exporter->header(array_combine($aliases, array_map(static fn (string $alias): string => $fields[$alias], $aliases)));
+        $xlsx    = 'xlsx' === $request->query->get('format');
+        $cap     = $xlsx ? DispatchExporter::XLSX_MAX_ROWS : DispatchExporter::CSV_MAX_ROWS;
+        $name    = 'n8n-dispatches-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
+
+        // Rows come in chunks; one past the cap tells the file was cut (the newest rows are kept, a note closes the file).
+        $rows = function () use ($reader, $exporter, $filters, $aliases, $zone, $cap, $header): \Generator {
+            $count = 0;
+            foreach ($reader->exportChunks($filters, $aliases, $cap) as $chunk) {
+                foreach ($chunk as $item) {
+                    if (++$count > $cap) {
+                        yield $exporter->truncatedNote($cap, count($header));
+
+                        return;
+                    }
+
+                    yield $exporter->present($item, $aliases, $zone);
+                }
+            }
+        };
+
+        if ($xlsx) {
+            $response = new Response($exporter->xlsx($header, iterator_to_array($rows(), false)));
+            $response->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            $response->headers->set('Content-Disposition', 'attachment; filename="'.$name.'.xlsx"');
+
+            return $response;
+        }
+
+        $response = new StreamedResponse(function () use ($rows, $header): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM: Excel reads the accents right
+            fputcsv($out, $header);
+
+            foreach ($rows() as $row) {
+                fputcsv($out, $row);
+            }
+
+            fclose($out);
+        });
+        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
+        $response->headers->set('Content-Disposition', 'attachment; filename="'.$name.'.csv"');
+
+        return $response;
     }
 
     /**

@@ -35,6 +35,10 @@ return [
                 'requirements' => ['page' => '\\d+'],
                 'controller'   => 'MauticPlugin\\N8nDispatchBundle\\Controller\\DispatchController::indexAction',
             ],
+            'mautic_n8ndispatch.dispatch_export' => [
+                'path'       => '/n8ndispatch/dispatches/export',
+                'controller' => 'MauticPlugin\\N8nDispatchBundle\\Controller\\DispatchController::exportAction',
+            ],
             'mautic_n8ndispatch.dispatch_details' => [
                 'path'         => '/n8ndispatch/dispatches/details/{id}',
                 'requirements' => ['id' => '\\d+'],

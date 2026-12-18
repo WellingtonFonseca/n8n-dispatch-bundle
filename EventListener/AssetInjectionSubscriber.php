@@ -62,6 +62,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
         $alertsJsRelativePath      = 'Assets/js/plugin-alerts-tab.js';
         $mirrorJsRelativePath      = 'Assets/js/plugin-mirror-tab.js';
         $logJsRelativePath         = 'Assets/js/plugin-log-tab.js';
+        $exportJsRelativePath      = 'Assets/js/dispatch-export.js';
         $resendJsRelativePath      = 'Assets/js/dispatch-resend.js';
         $middleClickJsRelativePath = 'Assets/js/template-modal-middle-click.js';
         $statusJsRelativePath      = 'Assets/js/template-status-toggle.js';
@@ -83,6 +84,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
             .'<script src="/plugins/N8nDispatchBundle/'.$alertsJsRelativePath.'?v='.$this->assetVersion($alertsJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$mirrorJsRelativePath.'?v='.$this->assetVersion($mirrorJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$logJsRelativePath.'?v='.$this->assetVersion($logJsRelativePath).'"></script>'
+            .'<script src="/plugins/N8nDispatchBundle/'.$exportJsRelativePath.'?v='.$this->assetVersion($exportJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$resendJsRelativePath.'?v='.$this->assetVersion($resendJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$middleClickJsRelativePath.'?v='.$this->assetVersion($middleClickJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$statusJsRelativePath.'?v='.$this->assetVersion($statusJsRelativePath).'"></script>'

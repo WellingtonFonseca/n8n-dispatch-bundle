@@ -75,7 +75,37 @@
                 {% if hasFilters %}
                     <a href="{{ path('mautic_n8ndispatch.dispatch_index') }}" class="btn btn-ghost">{{ 'mautic.n8ndispatch.dispatch.filter.clear'|trans }}</a>
                 {% endif %}
+                <button type="button" class="btn btn-default" data-dispatch-export-toggle="1"><i class="ri-download-2-line"></i> {{ 'mautic.n8ndispatch.dispatch.export.button'|trans }}</button>
             </div>
+        </form>
+        {# Export: a plain GET form carrying the filters that are applied now (the query of this page), the format and the extra contact fields picked as chips (Assets/js/dispatch-export.js). #}
+        <form method="get" action="{{ path('mautic_n8ndispatch.dispatch_export') }}" id="dispatch-export-panel" class="n8ndispatch-export" style="display:none;padding:0 15px 10px;">
+            {% for key, value in filters %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endfor %}
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label" for="dispatch-export-format">{{ 'mautic.n8ndispatch.dispatch.export.format'|trans }}</label>
+                        <select id="dispatch-export-format" name="format" class="form-control">
+                            <option value="csv">{{ 'mautic.n8ndispatch.dispatch.export.csv'|trans }}</option>
+                            <option value="xlsx">{{ 'mautic.n8ndispatch.dispatch.export.xlsx'|trans }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-9">
+                    <div class="form-group">
+                        <label class="control-label">{{ 'mautic.n8ndispatch.dispatch.export.fields'|trans }}</label>
+                        <input type="hidden" name="fields" value="" data-dispatch-export-value="1">
+                        <div class="form-control dispatch-export-chips" data-fields="{{ contactFields|json_encode|e('html_attr') }}" data-placeholder="{{ 'mautic.n8ndispatch.dispatch.export.placeholder'|trans }}" style="height:auto;min-height:34px;padding:3px 6px;position:relative;cursor:text;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+                            <input type="text" class="dispatch-export-typing" autocomplete="off" style="border:0;outline:0;background:transparent;color:inherit;min-width:140px;width:auto;flex:1">
+                            <ul class="dropdown-menu dispatch-export-menu" style="display:none;max-height:240px;overflow:auto;width:100%;left:0;top:100%"></ul>
+                        </div>
+                        <span class="help-block">{{ 'mautic.n8ndispatch.dispatch.export.hint'|trans }}</span>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="ri-download-2-line"></i> {{ 'mautic.n8ndispatch.dispatch.export.download'|trans }}</button>
         </form>
         {% if capped %}
             <div class="alert alert-warning" style="margin: 0 15px 10px;">{{ 'mautic.n8ndispatch.dispatch.filter.capped'|trans({'%limit%': scanLimit}) }}</div>
