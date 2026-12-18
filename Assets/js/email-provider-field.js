@@ -22,7 +22,7 @@
         var chosen = null;
 
         function sync() {
-            var isList = 'list' === mQuery('input[name="emailform[emailType]"]:checked').val();
+            var isList = 'list' === mQuery('input[name="emailform[emailType]"]').filter('[type=hidden], :checked').val();
 
             if (isList) {
                 if (null === chosen) { chosen = $select.val(); }
@@ -35,7 +35,11 @@
             $alert.toggle(isList);
         }
 
-        mQuery(document).off('change.n8nProviderList').on('change.n8nProviderList', 'input[name="emailform[emailType]"]', sync);
+        // The type is a hidden input that core's script changes without an event: looked at while the form is on the page.
         sync();
+        var timer = setInterval(function () {
+            if (!document.body.contains(el)) { clearInterval(timer); return; }
+            sync();
+        }, 400);
     };
 })(window.Mautic, window.mQuery);
