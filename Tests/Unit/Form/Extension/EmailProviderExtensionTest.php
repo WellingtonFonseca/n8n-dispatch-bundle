@@ -18,6 +18,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The "Enviar por" select of the Email edit page: n8n by default, the value only handed over by a valid form,
@@ -45,13 +46,14 @@ class EmailProviderExtensionTest extends TestCase
 
     private function extension(): EmailProviderExtension
     {
-        return new EmailProviderExtension($this->repository, $this->requestStack);
+        return new EmailProviderExtension($this->repository, $this->requestStack, $this->createMock(TranslatorInterface::class));
     }
 
-    private function email(?int $id): Email
+    private function email(?int $id, string $type = 'template'): Email
     {
         $email = $this->createMock(Email::class);
         $email->method('getId')->willReturn($id);
+        $email->method('getEmailType')->willReturn($type);
 
         return $email;
     }
@@ -177,6 +179,59 @@ class EmailProviderExtensionTest extends TestCase
         [, $listener]       = $this->build($this->email(7));
 
         $this->submit($listener, $this->email(7), true, true, EmailVariables::PROVIDER_MAUTIC);
+
+        $this->assertFalse($this->request->attributes->has(EmailProviderExtension::REQUEST_ATTRIBUTE));
+    }
+
+    public function testASegmentEmailIsAlwaysMauticEvenWhenTheStoredProviderIsN8n(): void
+    {
+        // Arrange
+        $this->repository->expects($this->never())->method('getProviderForEmail');
+
+        // Act
+        [$options] = $this->build($this->email(7, 'list'));
+
+        // Assert
+        $this->assertSame(EmailVariables::PROVIDER_MAUTIC, $options['data']);
+    }
+
+    public function testASegmentEmailSavesMauticWhenTheDisabledFieldSendsNothing(): void
+    {
+        // Arrange
+        [, $listener] = $this->build($this->email(7, 'list'));
+        $email        = $this->email(7, 'list');
+
+        // Act: a disabled field is not submitted and has no value
+        $this->submit($listener, $email, true, false, null);
+
+        // Assert
+        $this->assertSame(
+            [spl_object_id($email) => EmailVariables::PROVIDER_MAUTIC],
+            $this->request->attributes->get(EmailProviderExtension::REQUEST_ATTRIBUTE)
+        );
+    }
+
+    public function testASegmentEmailIgnoresAnN8nValuePostedByHand(): void
+    {
+        // Arrange
+        [, $listener] = $this->build($this->email(7, 'list'));
+        $email        = $this->email(7, 'list');
+
+        // Act
+        $this->submit($listener, $email, true, true, EmailVariables::PROVIDER_N8N);
+
+        // Assert
+        $this->assertSame(
+            [spl_object_id($email) => EmailVariables::PROVIDER_MAUTIC],
+            $this->request->attributes->get(EmailProviderExtension::REQUEST_ATTRIBUTE)
+        );
+    }
+
+    public function testASegmentEmailKeepsNothingWhenTheFormIsInvalid(): void
+    {
+        [, $listener] = $this->build($this->email(7, 'list'));
+
+        $this->submit($listener, $this->email(7, 'list'), false, false, null);
 
         $this->assertFalse($this->request->attributes->has(EmailProviderExtension::REQUEST_ATTRIBUTE));
     }

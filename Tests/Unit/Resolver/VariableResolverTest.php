@@ -37,7 +37,7 @@ class VariableResolverTest extends TestCase
     public function testStaticSourceReturnsItsValue(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $resolved = $this->resolver->resolveAll(
             ['turma' => ['source' => 'static', 'value' => 'a']],
@@ -51,7 +51,7 @@ class VariableResolverTest extends TestCase
     public function testMissingSourceDefaultsToStatic(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $resolved = $this->resolver->resolveAll(
             ['turma' => ['value' => 'b']],
@@ -69,7 +69,7 @@ class VariableResolverTest extends TestCase
         // (see wiki/n8n-dispatch-plugin.md) — a plain string entry must not
         // throw, it must resolve to "".
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $resolved = $this->resolver->resolveAll(
             ['legacy' => 'just a plain string'],
@@ -88,7 +88,7 @@ class VariableResolverTest extends TestCase
                 'ra' => ['type' => 'text', 'value' => '3110987654'],
             ],
         ]);
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         // Fields are already hydrated, so the lazy-load repository call must
         // never happen.
@@ -111,7 +111,7 @@ class VariableResolverTest extends TestCase
                 'discstart' => ['type' => 'date', 'value' => '2026-09-21'],
             ],
         ]);
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $resolved = $this->resolver->resolveAll(
             ['inicio' => ['source' => 'field', 'field' => 'discstart']],
@@ -130,7 +130,7 @@ class VariableResolverTest extends TestCase
                 'last_active' => ['type' => 'datetime', 'value' => '2026-09-21 14:30:00'],
             ],
         ]);
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $resolved = $this->resolver->resolveAll(
             ['ultimo_acesso' => ['source' => 'field', 'field' => 'last_active']],
@@ -145,7 +145,7 @@ class VariableResolverTest extends TestCase
     {
         $contact = new Lead();
         $contact->setId(42);
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $repository = $this->createMock(LeadRepository::class);
         $repository->expects($this->once())
@@ -171,7 +171,7 @@ class VariableResolverTest extends TestCase
     public function testFieldSourceWithEmptyFieldAliasResolvesToEmptyString(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $this->leadModel->expects($this->never())->method('getRepository');
 
@@ -187,7 +187,7 @@ class VariableResolverTest extends TestCase
     public function testCustomObjectSourceDelegatesToCustomObjectVariableResolver(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $this->customObjectVariableResolver->expects($this->once())
             ->method('resolve')
@@ -206,7 +206,7 @@ class VariableResolverTest extends TestCase
     public function testCustomObjectSourcePassesTheMultiValueSeparatorThrough(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $this->customObjectVariableResolver->expects($this->once())
             ->method('resolve')
@@ -260,7 +260,7 @@ class VariableResolverTest extends TestCase
         $resolved = $this->resolver->resolveAll(
             ['avaliacao' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => $days]],
             $this->contactWithStart(),
-            new Campaign()
+            (new Campaign())->getLists()
         );
 
         $this->assertSame(['avaliacao' => $expected], $resolved);
@@ -268,7 +268,7 @@ class VariableResolverTest extends TestCase
 
     public function testAnEntryWithoutDaysIsAsBefore(): void
     {
-        $resolved = $this->resolver->resolveAll(['inicio' => ['source' => 'field', 'field' => 'discstart']], $this->contactWithStart(), new Campaign());
+        $resolved = $this->resolver->resolveAll(['inicio' => ['source' => 'field', 'field' => 'discstart']], $this->contactWithStart(), (new Campaign())->getLists());
 
         $this->assertSame(['inicio' => '21/10/2026'], $resolved);
     }
@@ -278,7 +278,7 @@ class VariableResolverTest extends TestCase
         $resolved = $this->resolver->resolveAll(
             ['avaliacao' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => 10]],
             $this->contactWithStart(),
-            new Campaign(),
+            (new Campaign())->getLists(),
             '<br>',
             'en_US'
         );
@@ -291,7 +291,7 @@ class VariableResolverTest extends TestCase
         $resolved = $this->resolver->resolveAll(
             ['avaliacao' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => 10]],
             $this->contactWithStart('2026-10-21 14:30:00', 'datetime'),
-            new Campaign()
+            (new Campaign())->getLists()
         );
 
         $this->assertSame(['avaliacao' => '31/10/2026 14:30:00'], $resolved);
@@ -302,7 +302,7 @@ class VariableResolverTest extends TestCase
         $resolved = $this->resolver->resolveAll(
             ['nome' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => 10]],
             $this->contactWithStart('Wellington', 'text'),
-            new Campaign()
+            (new Campaign())->getLists()
         );
 
         $this->assertSame(['nome' => 'Wellington'], $resolved);
@@ -313,7 +313,7 @@ class VariableResolverTest extends TestCase
         $resolved = $this->resolver->resolveAll(
             ['a' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => -10], 'b' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => 5000]],
             $this->contactWithStart('15', 'number'),
-            new Campaign()
+            (new Campaign())->getLists()
         );
 
         $this->assertSame(['a' => '5', 'b' => '5015'], $resolved);
@@ -324,7 +324,7 @@ class VariableResolverTest extends TestCase
         $resolved = $this->resolver->resolveAll(
             ['a' => ['source' => 'field', 'field' => 'discstart', 'dateOffsetDays' => '2.5']],
             $this->contactWithStart('15', 'number'),
-            new Campaign()
+            (new Campaign())->getLists()
         );
 
         $this->assertSame(['a' => '17'], $resolved);
@@ -332,7 +332,7 @@ class VariableResolverTest extends TestCase
 
     public function testStaticValuesNeverGetDays(): void
     {
-        $resolved = $this->resolver->resolveAll(['x' => ['source' => 'static', 'value' => '2026-10-21', 'dateOffsetDays' => 10]], new Lead(), new Campaign());
+        $resolved = $this->resolver->resolveAll(['x' => ['source' => 'static', 'value' => '2026-10-21', 'dateOffsetDays' => 10]], new Lead(), (new Campaign())->getLists());
 
         $this->assertSame(['x' => '2026-10-21'], $resolved);
     }
@@ -340,7 +340,7 @@ class VariableResolverTest extends TestCase
     public function testACustomObjectEntryPassesTheDaysToTheCustomObjectResolver(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $this->customObjectVariableResolver->expects($this->once())
             ->method('resolve')
@@ -359,7 +359,7 @@ class VariableResolverTest extends TestCase
     public function testACustomObjectEntryWithoutDaysPassesZero(): void
     {
         $contact  = new Lead();
-        $campaign = new Campaign();
+        $campaign = (new Campaign())->getLists();
 
         $this->customObjectVariableResolver->expects($this->once())
             ->method('resolve')

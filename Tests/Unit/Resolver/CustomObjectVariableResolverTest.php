@@ -128,7 +128,7 @@ class CustomObjectVariableResolverTest extends TestCase
             ->willReturn([2]);
         $this->expectValuesFetchedFor([2], 'nome', ['xxxx']);
 
-        $this->assertSame('xxxx', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'nome'));
+        $this->assertSame('xxxx', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'nome'));
     }
 
     public function testNoSegmentConditionOnThisObjectResolvesEmptyAndLogsWarning(): void
@@ -137,7 +137,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->logger->expects($this->once())->method('warning');
         $this->itemMatcher->expects($this->never())->method('fetchFieldValues');
 
-        $this->assertSame('', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'nome'));
+        $this->assertSame('', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'nome'));
     }
 
     public function testNoItemSatisfyingTheConditionsResolvesEmptyWithoutWarning(): void
@@ -146,7 +146,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->logger->expects($this->never())->method('warning');
         $this->itemMatcher->expects($this->never())->method('fetchFieldValues');
 
-        $this->assertSame('', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'nome'));
+        $this->assertSame('', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'nome'));
     }
 
     public function testDateTargetFieldIsFormattedToBrazilianDate(): void
@@ -155,7 +155,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'inicio', ['2026-09-01']);
 
-        $this->assertSame('01/09/2026', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'inicio'));
+        $this->assertSame('01/09/2026', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'inicio'));
     }
 
     public function testDecimalTargetFieldIsFormattedWithTwoPlacesMinimum(): void
@@ -164,7 +164,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1, 2]);
         $this->expectValuesFetchedFor([1, 2], 'valor', ['1.100000', '1.000100']);
 
-        $this->assertSame('1,10<br>1,0001', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'valor'));
+        $this->assertSame('1,10<br>1,0001', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'valor'));
     }
 
     public function testTargetFieldsFollowTheGivenLanguage(): void
@@ -172,7 +172,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $campaign = new Campaign();
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'valor', ['1.100000']);
-        $this->assertSame('1.10', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'valor', '<br>', 'en'));
+        $this->assertSame('1.10', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'valor', '<br>', 'en'));
     }
 
     public function testDateTargetFieldFollowsTheGivenLanguage(): void
@@ -180,7 +180,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $campaign = new Campaign();
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'inicio', ['2026-09-01']);
-        $this->assertSame('09/01/2026', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'inicio', '<br>', 'en'));
+        $this->assertSame('09/01/2026', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'inicio', '<br>', 'en'));
     }
 
     public function testUnknownTargetFieldResolvesEmptyAndLogsWarning(): void
@@ -190,7 +190,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->logger->expects($this->once())->method('warning');
         $this->itemMatcher->expects($this->never())->method('fetchFieldValues');
 
-        $this->assertSame('', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'naoexiste'));
+        $this->assertSame('', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'naoexiste'));
     }
 
     /**
@@ -203,7 +203,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1, 2, 3]);
         $this->expectValuesFetchedFor([1, 2, 3], 'nome', ['', 'a', '']);
 
-        $this->assertSame('a', $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'nome'));
+        $this->assertSame('a', $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'nome'));
     }
 
     public function testSeveralItemsAreJoinedWithTheGivenSeparator(): void
@@ -212,7 +212,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1, 2]);
         $this->expectValuesFetchedFor([1, 2], 'nome', ['a', 'b']);
 
-        $this->assertSame("a\nb", $this->resolver->resolve($this->contact, $campaign, 'disciplina', 'nome', "\n"));
+        $this->assertSame("a\nb", $this->resolver->resolve($this->contact, $campaign->getLists(), 'disciplina', 'nome', "\n"));
     }
 
     public function testDaysAreAddedToEveryDateOfTheItems(): void
@@ -220,7 +220,7 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1, 2]);
         $this->expectValuesFetchedFor([1, 2], 'inicio', ['2026-09-01', '2026-10-31']);
 
-        $this->assertSame('11/09/2026<br>10/11/2026', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'inicio', '<br>', 'pt_BR', '10'));
+        $this->assertSame('11/09/2026<br>10/11/2026', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'inicio', '<br>', 'pt_BR', '10'));
     }
 
     public function testDaysFollowTheLanguageAndTheSeparator(): void
@@ -228,14 +228,14 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1, 2]);
         $this->expectValuesFetchedFor([1, 2], 'inicio', ['2026-09-01', '2026-10-31']);
 
-        $this->assertSame('08/12/2026, 10/11/2026', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'inicio', ', ', 'en_US', '-20'));
+        $this->assertSame('08/12/2026, 10/11/2026', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'inicio', ', ', 'en_US', '-20'));
     }
 
     public function testTheCalculationIsAddedToAnIntAndToADecimalOfTheItems(): void
     {
         $this->itemsSelected([1, 2]);
         $this->expectValuesFetchedFor([1, 2], 'posicao', ['15', '3']);
-        $this->assertSame('5<br>-7', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'posicao', '<br>', 'pt_BR', '-10'));
+        $this->assertSame('5<br>-7', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'posicao', '<br>', 'pt_BR', '-10'));
     }
 
     public function testTheCalculationOfADecimalKeepsTheFormat(): void
@@ -243,21 +243,21 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'valor', ['1.100000']);
 
-        $this->assertSame('11,10', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'valor', '<br>', 'pt_BR', '10'));
+        $this->assertSame('11,10', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'valor', '<br>', 'pt_BR', '10'));
     }
 
     public function testTheCalculationOfADecimalUsesItsPlacesAndAnIntUsesTheWholePart(): void
     {
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'valor', ['1.100000']);
-        $this->assertSame('14,30', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'valor', '<br>', 'pt_BR', '13.2'));
+        $this->assertSame('14,30', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'valor', '<br>', 'pt_BR', '13.2'));
     }
 
     public function testTheCalculationOfAnIntIgnoresTheFraction(): void
     {
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'posicao', ['15']);
-        $this->assertSame('28', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'posicao', '<br>', 'pt_BR', '13.9'));
+        $this->assertSame('28', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'posicao', '<br>', 'pt_BR', '13.9'));
     }
 
     public function testTheCalculationIsNotAppliedToAText(): void
@@ -265,6 +265,6 @@ class CustomObjectVariableResolverTest extends TestCase
         $this->itemsSelected([1]);
         $this->expectValuesFetchedFor([1], 'nome', ['15']);
 
-        $this->assertSame('15', $this->resolver->resolve($this->contact, new Campaign(), 'disciplina', 'nome', '<br>', 'pt_BR', '10'));
+        $this->assertSame('15', $this->resolver->resolve($this->contact, (new Campaign())->getLists(), 'disciplina', 'nome', '<br>', 'pt_BR', '10'));
     }
 }
