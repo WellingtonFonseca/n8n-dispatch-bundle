@@ -1,8 +1,8 @@
 /**
  * The step-by-step log as its own tab ("Log") on Settings > Plugins > N8N Dispatch, before the change log. Core gives a plugin no
  * tab, so Resources/views/Integration/_event_log.html.twig (the 'custom' note of the first tab) marks the block with
- * data-onload-callback and this script moves it into a new tab once the modal is up. The table is filled through the rows route
- * (filter: contact, dispatch, period); "Baixar arquivo" opens the download route with the same filter.
+ * data-onload-callback and this script moves it into a new tab once the modal is up. Nothing is loaded on the screen: the two
+ * buttons open the download route (CSV or Excel) with the period typed in the date fields.
  */
 (function (window) {
     'use strict';
@@ -49,46 +49,9 @@
             return params.join('&');
         };
 
-        var cell = function (text) {
-            return $('<td></td>').text(text === null || text === undefined ? '' : text);
-        };
-
-        var load = function () {
-            var $status = $block.find('[data-log-status]').text('');
-            var $body = $block.find('[data-log-rows]').empty();
-
-            $.getJSON($block.attr('data-rows-url') + '?' + query()).done(function (data) {
-                var rows = data.rows || [];
-
-                if (!rows.length) {
-                    $status.text($block.attr('data-text-empty'));
-                }
-
-                $.each(rows, function (i, row) {
-                    var message = row.message ? row.step + ': ' + row.message : row.step;
-                    var $tr = $('<tr></tr>').append(cell(row.date), cell(row.source), cell(row.contact), cell(row.dispatch), cell(message));
-
-                    if (row.level === 'error') {
-                        $tr.addClass('danger');
-                    }
-
-                    $body.append($tr);
-                });
-            }).fail(function () {
-                $status.text($block.attr('data-text-unreadable'));
-            });
-        };
-
-        $block.on('click', '[data-log-action="filter"]', function (event) {
+        $block.on('click', '[data-log-download]', function (event) {
             event.preventDefault();
-            load();
+            window.location.href = $block.attr('data-download-url') + '?format=' + $(this).attr('data-log-download') + (query() ? '&' + query() : '');
         });
-
-        $block.on('click', '[data-log-action="download"]', function (event) {
-            event.preventDefault();
-            window.location.href = $block.attr('data-download-url') + '?' + query();
-        });
-
-        load();
     };
 }(window));

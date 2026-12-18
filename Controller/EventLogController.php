@@ -8,118 +8,94 @@ use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
 use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
 use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntryRepository;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
+use MauticPlugin\N8nDispatchBundle\Service\DispatchFilters;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Backs the "Log" tab of the plugin settings: the rows (JSON, for the tab's filter) and the same rows as a text file to download.
- * Same permission as the settings screen itself. Dates typed in the filter are in the system time zone; the table keeps UTC.
+ * Backs the "Log" tab of the plugin settings: the rows of the step-by-step log as a CSV or an Excel file, oldest first.
+ * Same permission as the settings screen itself. The period is whole days typed in the system language's date format, in
+ * the system time zone; the table keeps UTC. No period = everything kept (7 days).
  */
 class EventLogController extends CommonController
 {
     public const PERMISSION = 'plugin:plugins:manage';
 
-    public function rowsAction(Request $request, EventLogEntryRepository $entries, CoreParametersHelper $params): Response
-    {
-        if (!$this->security->isGranted(self::PERMISSION)) {
-            return new JsonResponse(['error' => 'forbidden'], Response::HTTP_FORBIDDEN);
-        }
+    private const HEADER = ['date', 'level', 'source', 'step', 'contact', 'dispatch', 'message'];
 
-        $zone = $this->zone($params);
-
-        try {
-            $rows = $entries->filtered($this->filter($request, $zone), 500);
-        } catch (\Throwable) {
-            return new JsonResponse(['error' => 'unreadable'], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-
-        return new JsonResponse(['rows' => array_map(fn (array $row): array => $this->present($row, $zone), array_reverse($rows))]);
-    }
-
-    public function downloadAction(Request $request, EventLogEntryRepository $entries, CoreParametersHelper $params): Response
+    public function downloadAction(Request $request, EventLogEntryRepository $entries, CoreParametersHelper $params, TranslatorInterface $translator): Response
     {
         if (!$this->security->isGranted(self::PERMISSION)) {
             return $this->accessDenied();
         }
 
-        $zone = $this->zone($params);
-        $rows = $entries->filtered($this->filter($request, $zone));
-
-        $lines = [
-            '# N8N Dispatch log, oldest first, times in '.$zone->getName(),
-            '# generated '.(new \DateTimeImmutable('now', $zone))->format('Y-m-d H:i:s'),
-            '# filter: '.($this->filterText($request) ?: 'none'),
-            '# rows: '.count($rows).(count($rows) >= EventLogEntryRepository::MAX_ROWS ? ' (limit reached: the newest ones; narrow the filter)' : ''),
-        ];
-
-        foreach ($rows as $row) {
-            $row     = $this->present($row, $zone);
-            $lines[] = sprintf(
-                '%s [%s] %s | %s | contact=%s dispatch=%s%s',
-                $row['date'],
-                $row['level'],
-                $row['source'],
-                $row['step'],
-                $row['contact'] ?? '-',
-                $row['dispatch'] ?? '-',
-                null === $row['message'] || '' === $row['message'] ? '' : ' | '.str_replace(["\r", "\n"], ' ', $row['message'])
-            );
-        }
-
-        $response = new Response(implode("\n", $lines)."\n");
-        $response->headers->set('Content-Type', 'text/plain; charset=UTF-8');
-        $response->headers->set('Content-Disposition', 'attachment; filename="n8n-dispatch-log-'.(new \DateTimeImmutable())->format('Ymd-His').'.txt"');
-
-        return $response;
-    }
-
-    private function zone(CoreParametersHelper $params): \DateTimeZone
-    {
         try {
-            return new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
+            $zone = new \DateTimeZone((string) ($params->get('default_timezone') ?: 'UTC'));
         } catch (\Throwable) {
-            return new \DateTimeZone('UTC');
+            $zone = new \DateTimeZone('UTC');
         }
+
+        $period = DispatchFilters::fromQuery($request->query->all(), $zone, LocaleConventions::dateFormat($translator->getLocale(), 'date'));
+        $rows   = array_map(fn (array $row): array => $this->present($row, $zone), $entries->filtered(['from' => $period->from, 'to' => $period->to]));
+        $name   = 'n8n-dispatch-log-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
+
+        return 'xlsx' === $request->query->get('format') ? $this->excel($rows, $name) : $this->csv($rows, $name);
     }
 
     /**
-     * @return array{contact: int|null, dispatch: int|null, from: \DateTimeImmutable|null, to: \DateTimeImmutable|null}
+     * @param list<array<string, mixed>> $rows
      */
-    private function filter(Request $request, \DateTimeZone $zone): array
+    private function csv(array $rows, string $name): Response
     {
-        $contact  = (int) $request->query->get('contact', 0);
-        $dispatch = (int) $request->query->get('dispatch', 0);
+        $handle = fopen('php://temp', 'r+');
 
-        return [
-            'contact'  => $contact > 0 ? $contact : null,
-            'dispatch' => $dispatch > 0 ? $dispatch : null,
-            'from'     => $this->moment((string) $request->query->get('from', ''), $zone),
-            'to'       => $this->moment((string) $request->query->get('to', ''), $zone),
-        ];
-    }
+        fputcsv($handle, self::HEADER);
 
-    /** A "YYYY-MM-DDTHH:MM" of the filter, in the system time zone, as UTC. */
-    private function moment(string $value, \DateTimeZone $zone): ?\DateTimeImmutable
-    {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim($value), $zone);
-
-        return false === $date ? null : $date->setTimezone(new \DateTimeZone('UTC'));
-    }
-
-    private function filterText(Request $request): string
-    {
-        $parts = [];
-
-        foreach (['contact', 'dispatch', 'from', 'to'] as $key) {
-            $value = trim((string) $request->query->get($key, ''));
-
-            if ('' !== $value) {
-                $parts[] = $key.'='.$value;
-            }
+        foreach ($rows as $row) {
+            fputcsv($handle, array_map(static fn ($value): string => (string) ($value ?? ''), $row));
         }
 
-        return implode(' ', $parts);
+        rewind($handle);
+        $csv = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return $this->file($csv, 'text/csv; charset=UTF-8', $name.'.csv');
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     */
+    private function excel(array $rows, string $name): Response
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet       = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('log');
+        $sheet->fromArray(array_merge([self::HEADER], array_map('array_values', $rows)), null, 'A1', true);
+        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
+
+        foreach (['A' => 20, 'B' => 8, 'C' => 10, 'D' => 50, 'E' => 10, 'F' => 10, 'G' => 100] as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'n8nlog');
+        (new Xlsx($spreadsheet))->save($path);
+        $content = (string) file_get_contents($path);
+        @unlink($path);
+
+        return $this->file($content, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name.'.xlsx');
+    }
+
+    private function file(string $content, string $type, string $filename): Response
+    {
+        $response = new Response($content);
+        $response->headers->set('Content-Type', $type);
+        $response->headers->set('Content-Disposition', 'attachment; filename="'.$filename.'"');
+
+        return $response;
     }
 
     /**

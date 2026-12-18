@@ -666,27 +666,10 @@ a[data-n8n-status-action]:hover * {
     z-index: 900;
 }
 
-/* The Log tab: filter fields in a row, the step (last column) wraps like the detail of the alert log. */
+/* The Log tab: the date fields and the download buttons in one row. */
 .n8ndispatch-event-log-filter {
     align-items: flex-end;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
-.n8ndispatch-event-log-filter label {
-    font-weight: normal;
-    margin: 0;
-}
-
-.n8ndispatch-event-log td:nth-child(2) {
-    min-width: 0;
-    white-space: nowrap;
-}
-
-.n8ndispatch-event-log td:last-child {
-    min-width: 280px;
-    white-space: normal;
-    word-break: break-word;
+    gap: 12px;
 }

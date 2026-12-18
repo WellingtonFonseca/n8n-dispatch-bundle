@@ -11,6 +11,7 @@ use MauticPlugin\N8nDispatchBundle\Entity\AlertLogEntryRepository;
 use MauticPlugin\N8nDispatchBundle\Entity\PollRun;
 use MauticPlugin\N8nDispatchBundle\Entity\PollRunRepository;
 use MauticPlugin\N8nDispatchBundle\Form\Type\VisiblePasswordType;
+use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Service\Alert\AlertSettings;
 use MauticPlugin\N8nDispatchBundle\Service\Alert\AlertSettingsForm;
 use MauticPlugin\N8nDispatchBundle\Service\Changelog;
@@ -83,7 +84,7 @@ class N8nDispatchIntegration extends AbstractIntegration
         return [
             'custom'     => true,
             'template'   => '@N8nDispatch/Integration/_notes.html.twig',
-            'parameters' => ['icon' => self::ICON, 'version' => self::version(), 'days' => Changelog::days(), 'alertLog' => $this->latestAlerts(), 'mirrorLog' => $this->latestMirrorRuns()],
+            'parameters' => ['icon' => self::ICON, 'version' => self::version(), 'days' => Changelog::days(), 'alertLog' => $this->latestAlerts(), 'mirrorLog' => $this->latestMirrorRuns(), 'logDateFormat' => LocaleConventions::dateFormat($this->translator->getLocale(), 'date')],
         ];
     }
 

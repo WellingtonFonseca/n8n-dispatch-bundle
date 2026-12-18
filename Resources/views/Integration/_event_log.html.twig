@@ -1,43 +1,26 @@
 {#
-  The step-by-step log of every send path (the "Log" tab). Assets/js/plugin-log-tab.js moves the block into a tab of its own,
-  fills the table through the rows route (filtered by contact, dispatch and period) and the button downloads the same rows as a file.
-  Without the script the block stays under the fields of the first tab, with an empty table.
+  The step-by-step log of every send path (the "Log" tab): no table on the screen, only a period (whole days, the date field
+  core uses) and the buttons that download the rows as CSV (plain text, for the chat) or Excel.
+  Assets/js/plugin-log-tab.js moves the block into a tab of its own. Without the script the block stays under the fields of the first tab.
+  Needs: logDateFormat (the system language's date format, d/m/Y ...).
 #}
 
 <div class="n8ndispatch-event-log-block" data-tab-label="{{ 'mautic.n8ndispatch.settings.event_log.tab'|trans }}" data-onload-callback="n8ndispatchLogTab"
-     data-rows-url="{{ path('mautic_n8ndispatch.eventlog_rows') }}" data-download-url="{{ path('mautic_n8ndispatch.eventlog_download') }}"
-     data-text-empty="{{ 'mautic.n8ndispatch.settings.event_log.empty'|trans }}" data-text-unreadable="{{ 'mautic.n8ndispatch.settings.event_log.unreadable'|trans }}">
+     data-download-url="{{ path('mautic_n8ndispatch.eventlog_download') }}">
     <h4 class="n8ndispatch-event-log-title mt-lg mb-sm">{{ 'mautic.n8ndispatch.settings.event_log.title'|trans }}</h4>
     <p class="text-muted">{{ 'mautic.n8ndispatch.settings.event_log.help'|trans }}</p>
     <div class="n8ndispatch-event-log-filter">
-        <label>{{ 'mautic.n8ndispatch.settings.event_log.contact'|trans }}
-            <input type="number" min="1" class="form-control input-sm" data-log-filter="contact" placeholder="ID">
-        </label>
-        <label>{{ 'mautic.n8ndispatch.settings.event_log.dispatch'|trans }}
-            <input type="number" min="1" class="form-control input-sm" data-log-filter="dispatch" placeholder="ID">
-        </label>
-        <label>{{ 'mautic.n8ndispatch.settings.event_log.from'|trans }}
-            <input type="datetime-local" class="form-control input-sm" data-log-filter="from">
-        </label>
-        <label>{{ 'mautic.n8ndispatch.settings.event_log.to'|trans }}
-            <input type="datetime-local" class="form-control input-sm" data-log-filter="to">
-        </label>
-        <button type="button" class="btn btn-default btn-sm" data-log-action="filter">{{ 'mautic.n8ndispatch.settings.event_log.filter'|trans }}</button>
-        <button type="button" class="btn btn-primary btn-sm" data-log-action="download"><i class="ri-download-line" aria-hidden="true"></i> {{ 'mautic.n8ndispatch.settings.event_log.download'|trans }}</button>
-    </div>
-    <p class="text-muted n8ndispatch-event-log-status" data-log-status></p>
-    <div class="n8ndispatch-alert-log n8ndispatch-event-log">
-        <table class="table table-hover table-striped table-bordered">
-            <thead>
-                <tr>
-                    <th>{{ 'mautic.n8ndispatch.settings.event_log.date'|trans }}</th>
-                    <th>{{ 'mautic.n8ndispatch.settings.event_log.source'|trans }}</th>
-                    <th>{{ 'mautic.n8ndispatch.settings.event_log.contact'|trans }}</th>
-                    <th>{{ 'mautic.n8ndispatch.settings.event_log.dispatch'|trans }}</th>
-                    <th>{{ 'mautic.n8ndispatch.settings.event_log.step'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody data-log-rows></tbody>
-        </table>
+        <div class="form-group">
+            <label class="control-label" for="n8ndispatch-log-from">{{ 'mautic.n8ndispatch.settings.event_log.from'|trans }}</label>
+            <input type="text" id="n8ndispatch-log-from" class="form-control" data-log-filter="from" data-toggle="date" data-format="{{ logDateFormat }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label class="control-label" for="n8ndispatch-log-to">{{ 'mautic.n8ndispatch.settings.event_log.to'|trans }}</label>
+            <input type="text" id="n8ndispatch-log-to" class="form-control" data-log-filter="to" data-toggle="date" data-format="{{ logDateFormat }}" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <button type="button" class="btn btn-default" data-log-download="csv"><i class="ri-download-line" aria-hidden="true"></i> {{ 'mautic.n8ndispatch.settings.event_log.download_csv'|trans }}</button>
+            <button type="button" class="btn btn-default" data-log-download="xlsx"><i class="ri-file-excel-2-line" aria-hidden="true"></i> {{ 'mautic.n8ndispatch.settings.event_log.download_xlsx'|trans }}</button>
+        </div>
     </div>
 </div>

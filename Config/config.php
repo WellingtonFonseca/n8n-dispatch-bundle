@@ -40,10 +40,6 @@ return [
                 'requirements' => ['id' => '\\d+'],
                 'controller'   => 'MauticPlugin\\N8nDispatchBundle\\Controller\\DispatchController::detailsAction',
             ],
-            'mautic_n8ndispatch.eventlog_rows' => [
-                'path'       => '/n8ndispatch/log/rows',
-                'controller' => 'MauticPlugin\\N8nDispatchBundle\\Controller\\EventLogController::rowsAction',
-            ],
             'mautic_n8ndispatch.eventlog_download' => [
                 'path'       => '/n8ndispatch/log/download',
                 'controller' => 'MauticPlugin\\N8nDispatchBundle\\Controller\\EventLogController::downloadAction',
