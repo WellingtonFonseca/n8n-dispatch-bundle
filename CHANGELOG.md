@@ -4,6 +4,7 @@ Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD`
 
 ## 2026-12-18
 <!-- v0.35.0 -->
+- Reenviar: agora usa o Enviar por atual do email. Se o email foi trocado de n8n para Mautic, o reenvio sai pelo Mautic com o template atual e as variáveis preenchidas no formulário
 - Email de segmento: agora é sempre enviado pelo próprio Mautic (rastreio, descadastro e Não Contatar do Mautic); o plugin só preenche as variáveis {{...}} de cada contato
 - Email de segmento: o campo Enviar por fica fixo em Mautic (desabilitado) com um alerta de aviso acima, e a origem Custom Object fica desabilitada nas variáveis
 
