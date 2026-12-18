@@ -37,6 +37,7 @@ Notes of the N8N Dispatch plugin for Mautic 5. Read the pattern files first: the
 - [n8n-dispatch-template-history.md](n8n-dispatch-template-history.md): history of the SMS and HSM templates (audit_log, Histórico tab); the email page is in the patches wiki (`patches-email-page.md`).
 - [n8n-dispatch-templates-hsm-cards.md](n8n-dispatch-templates-hsm-cards.md): HSM types Carousel and Image (cards, validation, form block, n8n Code nodes); see also [n8n-dispatch-templates.md](n8n-dispatch-templates.md).
 - [n8n-dispatch-template-lists.md](n8n-dispatch-template-lists.md): Status column (icon badge, Ativar / Desativar) of the SMS and HSM template lists.
+- [n8n-dispatch-event-log.md](n8n-dispatch-event-log.md): Log tab (step-by-step event log, 30-day retention, CSV / Excel download caps, data dictionary of n8n_dispatch_event_log).
 - [n8n-dispatch-status-poll.md](n8n-dispatch-status-poll.md): status poll (callback) and the unified History.
 - [n8n-dispatch-dispatches-screen.md](n8n-dispatch-dispatches-screen.md): Dispatches screen, Resend, Timeline cards.
 - [n8n-dispatch-resend-form.md](n8n-dispatch-resend-form.md): the Reenviar modal (variables, message preview, values sent); read with [n8n-dispatch-dispatches-screen.md](n8n-dispatch-dispatches-screen.md).
