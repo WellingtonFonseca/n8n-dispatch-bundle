@@ -58,7 +58,7 @@ class SegmentEmailVariablesSubscriber implements EventSubscriberInterface
         $leadId = is_array($lead) ? (int) ($lead['id'] ?? 0) : 0;
 
         // Only the send of a list Email to a real contact: a campaign Email keeps its own path; a test or sample has no contact.
-        if (!$email instanceof Email || 'list' !== $email->getEmailType() || !is_array($source) || 'email' !== ($source[0] ?? null) || $leadId <= 0) {
+        if (!$email instanceof Email || 'list' !== $email->getEmailType() || !is_array($source) || !in_array($source[0] ?? null, ['email', 'api'], true) || $leadId <= 0) {
             return;
         }
 
@@ -70,7 +70,9 @@ class SegmentEmailVariablesSubscriber implements EventSubscriberInterface
 
         try {
             // Nothing mapped: no contact load, only the unsubscribe token below (an Email saved with the n8n footer).
-            $contact = [] === $mapped ? null : $this->leadModel->getEntity($leadId);
+            // A Lead the caller already holds managed stays attached.
+            $wasManaged = false !== $this->entityManager->getUnitOfWork()->tryGetById($leadId, \Mautic\LeadBundle\Entity\Lead::class);
+            $contact    = [] === $mapped ? null : $this->leadModel->getEntity($leadId);
 
             if (null !== $contact) {
                 $values = $this->variableResolver->resolveAll(
@@ -81,7 +83,9 @@ class SegmentEmailVariablesSubscriber implements EventSubscriberInterface
                     (string) ($email->getLanguage() ?: LocaleConventions::DEFAULT_LOCALE)
                 );
                 // A broadcast walks thousands of contacts: kept in memory, they would pile up.
-                $this->entityManager->detach($contact);
+                if (!$wasManaged) {
+                    $this->entityManager->detach($contact);
+                }
             }
         } catch (\Throwable $e) {
             // A failing variable never blocks the send: it goes out empty.
