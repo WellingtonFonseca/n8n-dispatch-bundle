@@ -11,6 +11,8 @@ use Mautic\LeadBundle\Entity\DoNotContact;
 use Mautic\LeadBundle\Model\DoNotContact as DncModel;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\N8nDispatchBundle\Entity\DispatchTracking;
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariables;
+use MauticPlugin\N8nDispatchBundle\Entity\EmailVariablesRepository;
 use MauticPlugin\N8nDispatchBundle\Service\Alert\ResendFailedAlert;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderOutcome;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\ProviderResender;
@@ -71,6 +73,7 @@ class DispatchResender
         private ?ResendVariables $resendVariables = null,
         private ?ResendFailedAlert $failedAlert = null,
         private ?ProviderResender $providerResender = null,
+        private ?EmailVariablesRepository $emailVariablesRepository = null,
     ) {
     }
 
@@ -207,6 +210,12 @@ class DispatchResender
         // Not a webhook call: the Email goes out again through Mautic's mailer, as a new Stat.
         if (MauticEmailOutcome::isDirect($metadata)) {
             return $this->resendDirect($log, $metadata, $userEmail, $confirmed);
+        }
+
+        // The Email's provider today decides the route, not the one of the first dispatch: an Email moved from n8n to
+        // Mautic is resent through Mautic's mailer, with its current template and the values of the resend form.
+        if (DispatchTracking::CHANNEL_EMAIL === $channel && $this->emailIsMauticNow($log)) {
+            return $this->resendDirect($log, $metadata, $userEmail, $confirmed, true);
         }
 
         if ('production' !== ($log->getEvent()->getProperties()['status'] ?? 'test')) {
@@ -374,7 +383,7 @@ class DispatchResender
      *
      * @return array{ok: bool, message: string}
      */
-    private function resendDirect(LeadEventLog $log, array $metadata, ?string $userEmail, ?array $confirmed): array
+    private function resendDirect(LeadEventLog $log, array $metadata, ?string $userEmail, ?array $confirmed, bool $switched = false): array
     {
         $properties = $log->getEvent()->getProperties();
 
@@ -386,7 +395,12 @@ class DispatchResender
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.direct_not_available');
         }
 
-        if (!self::isFailed($metadata) || 'failed' !== MauticEmailOutcome::outcomeOf($metadata)) {
+        if ($switched) {
+            // First sent through n8n: resendable on the same terms as an n8n resend (an error callback or a failed log).
+            if (!self::hasErrorCallback($this->tracker->viewForMetadata($metadata)) && !self::isFailed($metadata)) {
+                return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.not_error');
+            }
+        } elseif (!self::isFailed($metadata) || 'failed' !== MauticEmailOutcome::outcomeOf($metadata)) {
             return $this->result(false, 'mautic.n8ndispatch.dispatch.resend.direct_not_refused');
         }
 
@@ -404,7 +418,19 @@ class DispatchResender
             return $this->failed($this->failureReasons->translated(DispatchFailureReasons::DO_NOT_CONTACT, ['%channel%' => 'email']));
         }
 
-        return $this->sendAgain($log, $metadata, $email, $userEmail, $confirmed);
+        return $this->sendAgain($log, $metadata, $email, $userEmail, $confirmed, $switched);
+    }
+
+    /**
+     * Whether the Email of this log's step is sent through Mautic today (its provider now, not the log's).
+     */
+    private function emailIsMauticNow(LeadEventLog $log): bool
+    {
+        $emailId = (int) ($log->getEvent()->getProperties()['email'] ?? 0);
+
+        return null !== $this->emailVariablesRepository
+            && $emailId > 0
+            && EmailVariables::PROVIDER_MAUTIC === $this->emailVariablesRepository->getProviderForEmail($emailId);
     }
 
     /**
@@ -413,8 +439,16 @@ class DispatchResender
      *
      * @return array{ok: bool, message: string}
      */
-    private function sendAgain(LeadEventLog $log, array $metadata, Email $email, ?string $userEmail, ?array $confirmed): array
+    private function sendAgain(LeadEventLog $log, array $metadata, Email $email, ?string $userEmail, ?array $confirmed, bool $switched = false): array
     {
+        $oldMetadata = $metadata;
+
+        if ($switched) {
+            // The n8n answer (ids, response, status code) means nothing for a Mautic send: only the body stays.
+            $metadata = array_diff_key($metadata, array_flip(['errors', 'logSendEmailId', 'logSendSmsId', 'logSendHsmId', 'logSendHsmUuid']));
+            $metadata['n8ndispatch'] = ['mode' => EmailVariables::PROVIDER_MAUTIC] + array_diff_key(self::bodyOf($metadata) ?? [], array_flip(['mode']));
+        }
+
         $variables = is_array($metadata['n8ndispatch']['variables'] ?? null) ? $metadata['n8ndispatch']['variables'] : [];
         $variables = null === $confirmed ? $variables : $confirmed + $variables;
 
@@ -448,6 +482,11 @@ class DispatchResender
 
         $this->em->persist($log);
         $this->em->flush();
+
+        if ($switched) {
+            // The n8n tracking of the old dispatch is no longer this log's.
+            $this->tracker->forget($oldMetadata, (int) $log->getId());
+        }
 
         if ($refused) {
             $this->failedAlert?->raise($log, 'email', (string) $result['reason'], $userEmail);
