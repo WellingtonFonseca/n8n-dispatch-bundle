@@ -505,12 +505,6 @@
         }
 
         $container.html(html);
-
-        // A segment Email has no Custom Object source: a contact can have several items and nothing says which one the Email is about.
-        if (response.noCustomObject) {
-            $container.find('.n8ndispatch-var-source option[value="custom_object"]').not(':selected').remove();
-        }
-
         syncHiddenField($container, $hidden);
         wireVariableRowEvents($container, $hidden, response.customObjects);
 

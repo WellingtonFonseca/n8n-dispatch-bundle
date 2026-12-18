@@ -192,7 +192,6 @@
                     return;
                 }
 
-                response.noCustomObject = 'list' === mQuery('input[name="emailform[emailType]"]').filter('[type=hidden], :checked').val();
                 shared.renderVariablesFromResponse($el, response, true);
             });
         }
@@ -231,5 +230,17 @@
                 refresh(mQuery('textarea.builder-html').val() || '');
             }
         });
+    }
+    // A segment Email has no Custom Object source: a contact can have several items and nothing says which one the Email is
+    // about (a saved one goes out empty). While the type is "list" the option stays in the select, disabled. The type is a
+    // hidden input that core's script changes without an event, and the rows are drawn by ajax, so it is looked at on a timer.
+    if (!Mautic.n8ndispatchListCustomObjectWired) {
+        Mautic.n8ndispatchListCustomObjectWired = true;
+
+        setInterval(function () {
+            var isList = 'list' === mQuery('input[name="emailform[emailType]"]').filter('[type=hidden], :checked').val();
+
+            mQuery('.n8ndispatch-var-source option[value="custom_object"]').prop('disabled', isList);
+        }, 400);
     }
 })(window.Mautic, window.mQuery);
