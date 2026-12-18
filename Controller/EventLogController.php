@@ -63,7 +63,7 @@ class EventLogController extends CommonController
         $csv = (string) stream_get_contents($handle);
         fclose($handle);
 
-        return $this->file($csv, 'text/csv; charset=UTF-8', $name.'.csv');
+        return $this->attachment($csv, 'text/csv; charset=UTF-8', $name.'.csv');
     }
 
     /**
@@ -86,10 +86,10 @@ class EventLogController extends CommonController
         $content = (string) file_get_contents($path);
         @unlink($path);
 
-        return $this->file($content, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name.'.xlsx');
+        return $this->attachment($content, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name.'.xlsx');
     }
 
-    private function file(string $content, string $type, string $filename): Response
+    private function attachment(string $content, string $type, string $filename): Response
     {
         $response = new Response($content);
         $response->headers->set('Content-Type', $type);
