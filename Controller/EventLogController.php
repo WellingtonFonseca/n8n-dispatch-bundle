@@ -10,6 +10,8 @@ use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
 use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntryRepository;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFilters;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\Request;
@@ -87,11 +89,11 @@ class EventLogController extends CommonController
             fputcsv($out, self::HEADER);
 
             if ($window['truncated']) {
-                fputcsv($out, array_map(static fn ($value): string => (string) ($value ?? ''), $this->truncatedRow($cap)));
+                fputcsv($out, array_map(static fn ($value): string => self::safeCell($value), $this->truncatedRow($cap)));
             }
 
             foreach ($entries->stream($filter, $window['start'], $cap) as $row) {
-                fputcsv($out, array_map(static fn ($value): string => (string) ($value ?? ''), $this->present($row, $zone)));
+                fputcsv($out, array_map(static fn ($value): string => self::safeCell($value), $this->present($row, $zone)));
             }
 
             fclose($out);
@@ -119,7 +121,16 @@ class EventLogController extends CommonController
         $spreadsheet = new Spreadsheet();
         $sheet       = $spreadsheet->getActiveSheet();
         $sheet->setTitle('log');
-        $sheet->fromArray(array_merge([self::HEADER], array_map('array_values', $rows)), null, 'A1', true);
+        $data        = array_merge([self::HEADER], array_map(static fn (array $row): array => array_map(static fn ($value) => is_string($value) ? self::safeCell($value) : $value, array_values($row)), $rows));
+        $binder      = Cell::getValueBinder();
+        Cell::setValueBinder(new StringValueBinder()); // a string starting with '=' stays text, never a formula
+
+        try {
+            $sheet->fromArray($data, null, 'A1', true);
+        } finally {
+            Cell::setValueBinder($binder);
+        }
+
         $sheet->getStyle('A1:G1')->getFont()->setBold(true);
 
         foreach (['A' => 20, 'B' => 8, 'C' => 10, 'D' => 50, 'E' => 10, 'F' => 10, 'G' => 100] as $column => $width) {
@@ -132,6 +143,18 @@ class EventLogController extends CommonController
         @unlink($path);
 
         return $this->attachment($content, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name.'.xlsx');
+    }
+
+    /**
+     * Spreadsheet formula injection guard: text that starts with = + - @ tab or CR/LF gets a leading quote.
+     *
+     * @param mixed $value
+     */
+    public static function safeCell($value): string
+    {
+        $text = (string) ($value ?? '');
+
+        return '' !== $text && 1 === preg_match('/^[=+\-@\t\r\n]/', $text) ? "'".$text : $text;
     }
 
     private function attachment(string $content, string $type, string $filename): Response
