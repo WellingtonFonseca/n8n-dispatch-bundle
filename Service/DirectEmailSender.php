@@ -62,7 +62,14 @@ class DirectEmailSender
     {
         $contactId = (int) $contact->getId();
         EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send start (Mautic mailer)', $contactId, null, 'email #'.(int) $email->getId().', campaign event #'.$eventId);
-        $result = $this->deliver($contact, $email, $eventId, $variables);
+        try {
+            $result = $this->deliver($contact, $email, $eventId, $variables);
+        } catch (\Throwable $e) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send error', $contactId, null, 'email #'.(int) $email->getId().': '.$e->getMessage(), true);
+
+            throw $e;
+        }
+
         EventLog::note(
             $this->eventLog,
             EventLogEntry::SOURCE_EMAIL,

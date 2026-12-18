@@ -14,7 +14,7 @@ class EventLogEntryRepository extends CommonRepository
     public const KEEP_DAYS = 30;
 
     /** Rows a screen or a downloaded file may hold: the filter narrows it, the cap keeps a file sendable. */
-    public const MAX_ROWS = 5000;
+    public const MAX_ROWS = 50000;
 
     /** The old rows are dropped at most once per this many seconds (a send writes many rows). */
     private const PRUNE_EVERY_SECONDS = 600;
@@ -52,7 +52,7 @@ class EventLogEntryRepository extends CommonRepository
     }
 
     /**
-     * Oldest first inside the filter (the order of the facts); with a cap, the newest rows are kept.
+     * Oldest first inside the filter (the order of the facts); with a cap, the newest rows are kept. A limit of MAX_ROWS + 1 lets the caller tell the cap was hit.
      *
      * @param array{contact?: int|null, dispatch?: int|null, from?: \DateTimeImmutable|null, to?: \DateTimeImmutable|null} $filter from/to in UTC
      *
@@ -85,7 +85,7 @@ class EventLogEntryRepository extends CommonRepository
 
         $sql = 'SELECT id, created_at, source, step, level, contact_id, dispatch_id, message FROM '.$this->getTableName()
             .($where ? ' WHERE '.implode(' AND ', $where) : '')
-            .' ORDER BY created_at DESC, id DESC LIMIT '.max(1, min($limit, self::MAX_ROWS));
+            .' ORDER BY created_at DESC, id DESC LIMIT '.max(1, min($limit, self::MAX_ROWS + 1));
 
         return array_reverse($this->getEntityManager()->getConnection()->fetchAllAssociative($sql, $params));
     }

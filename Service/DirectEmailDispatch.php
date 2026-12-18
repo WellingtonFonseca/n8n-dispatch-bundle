@@ -10,7 +10,9 @@ use Mautic\CampaignBundle\Event\PendingEvent;
 use Mautic\EmailBundle\Entity\Email;
 use Mautic\LeadBundle\Entity\Lead;
 use MauticPlugin\N8nDispatchBundle\Entity\EmailVariables;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
 use MauticPlugin\N8nDispatchBundle\Resolver\VariableResolver;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * The Email of a production step sent straight through Mautic's mailer (see DirectEmailSender), for an instance whose
@@ -31,6 +33,7 @@ class DirectEmailDispatch
         private VariableResolver $variableResolver,
         private DispatchFailureReasons $failureReasons,
         private EmailDncGuard $dncGuard,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -42,6 +45,7 @@ class DirectEmailDispatch
         // Core's own action does not send an unpublished Email either; failing (not passing) lets the step go
         // out once the Email is published again.
         if (!$email->isPublished()) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step failed: Email '.$emailId.' is not published', null, null, null, true);
             $event->failAll($this->failureReasons->translated(DispatchFailureReasons::EMAIL_NOT_PUBLISHED, ['%id%' => $emailId]));
 
             return;
@@ -67,12 +71,14 @@ class DirectEmailDispatch
             $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign->getLists(), '<br>', $language);
 
             if ($this->dncGuard->passIfNotContactable($event, $log, $contact)) {
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email skipped: do not contact', (int) $contact->getId(), (int) $log->getId());
                 $this->record($log, $contact, $emailId, $status, $language, $variables, 'failed', null);
 
                 continue;
             }
 
             if (null !== $stopped) {
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step failed: batch stopped after repeated errors', (int) $contact->getId(), (int) $log->getId(), $stopped, true);
                 $this->record($log, $contact, $emailId, $status, $language, $variables, 'failed', null);
                 $event->fail($log, $stopped);
 

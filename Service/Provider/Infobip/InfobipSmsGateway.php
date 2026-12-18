@@ -71,14 +71,21 @@ final class InfobipSmsGateway implements SmsProviderGateway
 
     public function send(SmsSendRequest $request): SmsSendResult
     {
-        EventLog::note($this->eventLog, EventLogEntry::SOURCE_INFOBIP, 'sms send to Infobip plugin (number #'.$request->numberId.', '.$request->origin.')', $request->contactId, null, 'campaign log #'.($request->logId ?? '-'));
-        $result = $this->deliver($request);
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_INFOBIP, 'sms send to Infobip plugin (number #'.$request->numberId.', '.$request->origin.')', $request->contactId, $request->logId, 'campaign log #'.($request->logId ?? '-'));
+        try {
+            $result = $this->deliver($request);
+        } catch (\Throwable $e) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_INFOBIP, 'sms send failed with an error', $request->contactId, $request->logId, $e->getMessage(), true);
+
+            throw $e;
+        }
+
         EventLog::note(
             $this->eventLog,
             EventLogEntry::SOURCE_INFOBIP,
             $result->accepted ? 'sms accepted by Infobip' : 'sms refused by Infobip',
             $request->contactId,
-            null,
+            $request->logId,
             $result->accepted ? 'message id '.($result->messageId ?? '-').', HTTP '.($result->httpStatus ?? '-') : trim(($result->code ? $result->code.': ' : '').($result->error ?? '').' HTTP '.($result->httpStatus ?? '-')),
             !$result->accepted,
         );

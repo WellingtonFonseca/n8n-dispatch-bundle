@@ -39,8 +39,25 @@ class EventLogController extends CommonController
             $zone = new \DateTimeZone('UTC');
         }
 
-        $period = DispatchFilters::fromQuery($request->query->all(), $zone, LocaleConventions::dateFormat($translator->getLocale(), 'date'));
-        $rows   = array_map(fn (array $row): array => $this->present($row, $zone), $entries->filtered(['from' => $period->from, 'to' => $period->to]));
+        $dateFormat = LocaleConventions::dateFormat($translator->getLocale(), 'date');
+        $period     = DispatchFilters::fromQuery($request->query->all(), $zone, $dateFormat);
+
+        foreach (['from', 'to'] as $key) {
+            $typed = $request->query->get($key);
+
+            if (is_string($typed) && '' !== trim($typed) && null === $period->{$key}) {
+                return new Response($translator->trans('mautic.n8ndispatch.settings.event_log.bad_date', ['%format%' => $dateFormat]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            }
+        }
+
+        $found     = $entries->filtered(['from' => $period->from, 'to' => $period->to], EventLogEntryRepository::MAX_ROWS + 1);
+        $truncated = count($found) > EventLogEntryRepository::MAX_ROWS;
+        $rows      = array_map(fn (array $row): array => $this->present($row, $zone), $truncated ? array_slice($found, 1) : $found);
+
+        if ($truncated) {
+            array_unshift($rows, ['date' => '', 'level' => 'info', 'source' => 'log', 'step' => 'truncated', 'contact' => null, 'dispatch' => null, 'message' => sprintf('Only the newest %d rows are included; older rows of this period were left out. Narrow the period to see them.', EventLogEntryRepository::MAX_ROWS)]);
+        }
+
         $name   = 'n8n-dispatch-log-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
 
         return 'xlsx' === $request->query->get('format') ? $this->excel($rows, $name) : $this->csv($rows, $name);
@@ -53,6 +70,7 @@ class EventLogController extends CommonController
     {
         $handle = fopen('php://temp', 'r+');
 
+        fwrite($handle, "\xEF\xBB\xBF"); // UTF-8 BOM: Excel reads the accents right
         fputcsv($handle, self::HEADER);
 
         foreach ($rows as $row) {

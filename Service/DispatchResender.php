@@ -200,7 +200,14 @@ class DispatchResender
     public function resend(int $logId, ?string $userEmail, ?array $confirmed = null): array
     {
         EventLog::note($this->eventLog, EventLogEntry::SOURCE_RESEND, 'resend asked', $this->contactOf($logId), $logId, 'by '.($userEmail ?? 'unknown user'));
-        $result = $this->doResend($logId, $userEmail, $confirmed);
+        try {
+            $result = $this->doResend($logId, $userEmail, $confirmed);
+        } catch (\Throwable $e) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_RESEND, 'resend failed with an error', $this->contactOf($logId), $logId, $e->getMessage(), true);
+
+            throw $e;
+        }
+
         EventLog::note($this->eventLog, EventLogEntry::SOURCE_RESEND, 'resend '.($result['ok'] ? 'done' : 'not done'), $this->contactOf($logId), $logId, $result['message'], !$result['ok']);
 
         return $result;

@@ -163,6 +163,7 @@ class HsmCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
             // template is a configuration error worth surfacing in 'test'
             // too, not only once the step is flipped to 'production'.
             if (null === $template) {
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step failed: HSM template #'.$templateId.' not found', null, null, null, true);
                 $event->failAll($this->failureReasons->translated(DispatchFailureReasons::HSM_TEMPLATE_NOT_FOUND, ['%id%' => $templateId]));
 
                 return null;
@@ -203,12 +204,16 @@ class HsmCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
 
         $log->appendToMetadata(['n8ndispatch' => HsmProviderOutcome::card($request, $status, $result)]);
 
+        $contactId = (int) $contact->getId();
+
         if ($result->accepted) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step passed', $contactId, (int) $log->getId());
             $event->pass($log);
 
             return;
         }
 
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step failed', $contactId, (int) $log->getId(), $this->failureReasons->reason((string) $result->error), true);
         $event->fail($log, $this->failureReasons->reason((string) $result->error));
     }
 

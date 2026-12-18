@@ -51,7 +51,39 @@
 
         $block.on('click', '[data-log-download]', function (event) {
             event.preventDefault();
-            window.location.href = $block.attr('data-download-url') + '?format=' + $(this).attr('data-log-download') + (query() ? '&' + query() : '');
+            var url = $block.attr('data-download-url') + '?format=' + $(this).attr('data-log-download') + (query() ? '&' + query() : '');
+            var $error = $block.find('.n8ndispatch-log-error');
+
+            if (!$error.length) {
+                $error = $('<p class="text-danger n8ndispatch-log-error"></p>').appendTo($block);
+            }
+
+            $error.text('');
+
+            // a refused period (a date that does not parse) must show an error here instead of leaving the screen
+            window.fetch(url, {credentials: 'same-origin'}).then(function (response) {
+                if (!response.ok) {
+                    return response.text().then(function (text) {
+                        $error.text(response.status === 400 ? text : response.status + ' ' + response.statusText);
+                    });
+                }
+
+                var disposition = response.headers.get('Content-Disposition') || '';
+                var match = /filename="([^"]+)"/.exec(disposition);
+
+                return response.blob().then(function (blob) {
+                    var link = document.createElement('a');
+
+                    link.href = window.URL.createObjectURL(blob);
+                    link.download = match ? match[1] : 'n8n-dispatch-log';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    window.setTimeout(function () { window.URL.revokeObjectURL(link.href); }, 1000);
+                });
+            }).catch(function (error) {
+                $error.text(String(error));
+            });
         });
     };
 }(window));

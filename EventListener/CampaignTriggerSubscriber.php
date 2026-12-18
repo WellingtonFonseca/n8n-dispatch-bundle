@@ -129,6 +129,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
 
         if (null === $email) {
             // No id at all (a step saved without an Email) and an id whose Email is gone are different things to fix.
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $emailId > 0 ? 'email step failed: Email '.$emailId.' no longer exists' : 'email step failed: no Email chosen in the step', null, null, null, true);
             $event->failAll($emailId > 0
                 ? $this->failureReasons->translated(DispatchFailureReasons::EMAIL_TEMPLATE_DELETED, ['%id%' => $emailId])
                 : $this->failureReasons->translated(DispatchFailureReasons::EMAIL_TEMPLATE_NOT_SET));

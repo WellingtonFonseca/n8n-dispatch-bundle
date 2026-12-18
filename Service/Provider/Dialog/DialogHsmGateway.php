@@ -91,14 +91,21 @@ final class DialogHsmGateway implements HsmProviderGateway
      */
     public function send(HsmSendRequest $request): HsmSendResult
     {
-        EventLog::note($this->eventLog, EventLogEntry::SOURCE_DIALOG, 'hsm send to DialogHSM plugin (template '.$request->template.', number #'.$request->numberId.')', $request->contactId, null, 'campaign log #'.($request->logId ?? '-').($request->resend ? ', resend' : ''));
-        $result = $this->deliver($request);
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_DIALOG, 'hsm send to DialogHSM plugin (template '.$request->template.', number #'.$request->numberId.')', $request->contactId, $request->logId, 'campaign log #'.($request->logId ?? '-').($request->resend ? ', resend' : ''));
+        try {
+            $result = $this->deliver($request);
+        } catch (\Throwable $e) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_DIALOG, 'hsm send failed with an error', $request->contactId, $request->logId, $e->getMessage(), true);
+
+            throw $e;
+        }
+
         EventLog::note(
             $this->eventLog,
             EventLogEntry::SOURCE_DIALOG,
             $result->accepted ? 'hsm accepted by DialogHSM' : 'hsm refused by DialogHSM',
             $request->contactId,
-            null,
+            $request->logId,
             $result->accepted ? 'wamid '.($result->wamid ?? '-').', HTTP '.($result->httpStatus ?? '-') : trim(($result->error ?? '').' HTTP '.($result->httpStatus ?? '-')),
             !$result->accepted,
         );
