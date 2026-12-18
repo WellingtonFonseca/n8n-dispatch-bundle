@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\Resolver;
 
-use Mautic\CampaignBundle\Entity\Campaign;
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Entity\LeadList;
 use MauticPlugin\CustomObjectsBundle\Entity\CustomField;
 use MauticPlugin\CustomObjectsBundle\Exception\NotFoundException;
 use MauticPlugin\CustomObjectsBundle\Model\CustomObjectModel;
@@ -36,7 +36,10 @@ class CustomObjectVariableResolver
     ) {
     }
 
-    public function resolve(Lead $contact, Campaign $campaign, string $customObjectAlias, string $targetFieldAlias, string $separator = '<br>', string $language = LocaleConventions::DEFAULT_LOCALE, string $calculation = '0'): string
+    /**
+     * @param iterable<LeadList> $segments the campaign's source segments, or the segments of a list Email
+     */
+    public function resolve(Lead $contact, iterable $segments, string $customObjectAlias, string $targetFieldAlias, string $separator = '<br>', string $language = LocaleConventions::DEFAULT_LOCALE, string $calculation = '0'): string
     {
         try {
             $customObject = $this->customObjectModel->fetchEntityByAlias($customObjectAlias);
@@ -61,11 +64,11 @@ class CustomObjectVariableResolver
             return '';
         }
 
-        $itemIds = $this->itemResolver->resolveItemIds($contact, $campaign->getLists(), $customObject);
+        $itemIds = $this->itemResolver->resolveItemIds($contact, $segments, $customObject);
 
         if (null === $itemIds) {
             $this->logger->warning(
-                "N8nDispatch: no segment filter condition found for Custom Object '{$customObjectAlias}' on campaign {$campaign->getId()}'s source segments the contact is in — cannot resolve variable for contact {$contact->getId()}."
+                "N8nDispatch: no segment filter condition found for Custom Object '{$customObjectAlias}' on the source segments the contact is in — cannot resolve variable for contact {$contact->getId()}."
             );
 
             return '';

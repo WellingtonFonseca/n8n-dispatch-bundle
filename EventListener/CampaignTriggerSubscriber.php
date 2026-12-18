@@ -184,7 +184,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $variables    = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign, '<br>', $language);
+        $variables    = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign->getLists(), '<br>', $language);
         $contactEmail = (string) $contact->getEmail();
         // Generated up front so the same value both goes out in this
         // dispatch's payload and (only on confirmed success, see below)
@@ -270,7 +270,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
         array $variablesConfig,
         string $language,
     ): void {
-        $variables                            = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign, '<br>', $language);
+        $variables                            = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign->getLists(), '<br>', $language);
         $variables[UnsubscribeVariable::KEY] = '(not generated — no real dispatch)';
         $payload                              = $this->buildPayload($emailId, $contact, $status, $variables, $language);
 

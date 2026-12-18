@@ -64,7 +64,7 @@ class DirectEmailDispatch
 
             // Resolved first: a contact left out below still gets its block on the log, so the screens read it as a dispatch of
             // Mautic (not of n8n) and a resend has the values to send.
-            $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign, '<br>', $language);
+            $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign->getLists(), '<br>', $language);
 
             if ($this->dncGuard->passIfNotContactable($event, $log, $contact)) {
                 $this->record($log, $contact, $emailId, $status, $language, $variables, 'failed', null);

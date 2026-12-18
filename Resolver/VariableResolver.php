@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\Resolver;
 
-use Mautic\CampaignBundle\Entity\Campaign;
 use Mautic\LeadBundle\Entity\Lead;
+use Mautic\LeadBundle\Entity\LeadList;
 use Mautic\LeadBundle\Model\LeadModel;
 
 /**
@@ -28,16 +28,20 @@ class VariableResolver
      * several items match: '<br>' for Email HTML (the default), ', ' for
      * SMS, where '<br>' would show up as literal text.
      *
+     * $segments are the segments whose conditions pick a Custom Object variable's items: the campaign's source
+     * segments, or the segments a list Email is sent to.
+     *
      * @param array<string, array<string, mixed>> $variablesConfig
+     * @param iterable<LeadList>                  $segments
      *
      * @return array<string, string>
      */
-    public function resolveAll(array $variablesConfig, Lead $contact, Campaign $campaign, string $multiValueSeparator = '<br>', string $language = LocaleConventions::DEFAULT_LOCALE): array
+    public function resolveAll(array $variablesConfig, Lead $contact, iterable $segments, string $multiValueSeparator = '<br>', string $language = LocaleConventions::DEFAULT_LOCALE): array
     {
         $resolved = [];
 
         foreach ($variablesConfig as $name => $entry) {
-            $resolved[$name] = $this->resolveOne(is_array($entry) ? $entry : [], $contact, $campaign, $multiValueSeparator, $language);
+            $resolved[$name] = $this->resolveOne(is_array($entry) ? $entry : [], $contact, $segments, $multiValueSeparator, $language);
         }
 
         return $resolved;
@@ -45,14 +49,15 @@ class VariableResolver
 
     /**
      * @param array<string, mixed> $entry
+     * @param iterable<LeadList>   $segments
      */
-    private function resolveOne(array $entry, Lead $contact, Campaign $campaign, string $multiValueSeparator, string $language): string
+    private function resolveOne(array $entry, Lead $contact, iterable $segments, string $multiValueSeparator, string $language): string
     {
         return match ($entry['source'] ?? 'static') {
             'field'         => $this->resolveContactField($contact, (string) ($entry['field'] ?? ''), $language, self::calculationText($entry)),
             'custom_object' => $this->customObjectVariableResolver->resolve(
                 $contact,
-                $campaign,
+                $segments,
                 (string) ($entry['customObject'] ?? ''),
                 (string) ($entry['customObjectField'] ?? ''),
                 $multiValueSeparator,

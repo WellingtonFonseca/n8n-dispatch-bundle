@@ -204,7 +204,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
             return;
         }
 
-        $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign, self::MULTI_VALUE_SEPARATOR, $step['language']);
+        $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign->getLists(), self::MULTI_VALUE_SEPARATOR, $step['language']);
 
         if ($this->sendsThroughProvider($step)) {
             $this->dispatchThroughProvider($event, $log, $contact, $campaign, $status, $step, $phone, $variables);
@@ -257,7 +257,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
      */
     private function recordWithoutDispatch(PendingEvent $event, LeadEventLog $log, Lead $contact, Campaign $campaign, string $status, array $step, array $variablesConfig): void
     {
-        $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign, self::MULTI_VALUE_SEPARATOR, $step['language']);
+        $variables = $this->variableResolver->resolveAll($variablesConfig, $contact, $campaign->getLists(), self::MULTI_VALUE_SEPARATOR, $step['language']);
         $payload   = $this->buildPayload($contact, (string) $contact->getPhone(), $status, $step, $variables);
 
         $log->appendToMetadata(['n8ndispatch' => $payload]);

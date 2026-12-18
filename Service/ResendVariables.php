@@ -53,7 +53,7 @@ class ResendVariables
     {
         $source  = $this->sourceOf($log);
         $mapping = $this->mappingOf($source);
-        $values  = $this->resolver->resolveAll($mapping, $log->getLead(), $log->getEvent()->getCampaign(), $source['separator'], $source['language']);
+        $values  = $this->resolver->resolveAll($mapping, $log->getLead(), $log->getEvent()->getCampaign()->getLists(), $source['separator'], $source['language']);
         $names   = $this->namesOf($source, $mapping);
         $first   = $this->firstOf($log);
         $rows    = [];

@@ -45,7 +45,7 @@ class EmailListProviderSubscriber implements EventSubscriberInterface
         }
 
         $this->mauticEmailIds ??= $this->emailVariablesRepository->getMauticEmailIds();
-        $provider = isset($this->mauticEmailIds[(int) $item->getId()]) ? EmailVariables::PROVIDER_MAUTIC : EmailVariables::PROVIDER_N8N;
+        $provider = 'list' === $item->getEmailType() || isset($this->mauticEmailIds[(int) $item->getId()]) ? EmailVariables::PROVIDER_MAUTIC : EmailVariables::PROVIDER_N8N;
         $customContentEvent->addContent(sprintf(
             '<span class="n8ndispatch-email-provider" hidden data-provider="%s" data-header="%s" data-label="%s"></span>',
             htmlspecialchars($provider, ENT_QUOTES),

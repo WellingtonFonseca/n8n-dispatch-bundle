@@ -15,6 +15,7 @@ use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Validator\Constraints\Choice;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The "Enviar por" select of the Email edit page: how the Email of a campaign step goes out, through n8n (the
@@ -34,6 +35,7 @@ class EmailProviderExtension extends AbstractTypeExtension
     public function __construct(
         private EmailVariablesRepository $emailVariablesRepository,
         private RequestStack $requestStack,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -64,10 +66,12 @@ class EmailProviderExtension extends AbstractTypeExtension
             'mapped'      => false,
             'required'    => false,
             'placeholder' => false,
-            'data'        => null === $emailId ? EmailVariables::PROVIDER_N8N : $this->emailVariablesRepository->getProviderForEmail((int) $emailId),
+            'data'        => $this->initialProvider($email, $emailId),
             'attr'        => [
                 'class'                => 'form-control',
                 'data-onload-callback' => 'n8nDispatchMoveEmailProviderField',
+                'data-mautic-value'    => EmailVariables::PROVIDER_MAUTIC,
+                'data-list-alert'      => $this->translator->trans('mautic.n8ndispatch.email.provider.list_alert'),
             ],
             'constraints' => [new Choice(array_values($choices))],
         ]);
@@ -78,7 +82,14 @@ class EmailProviderExtension extends AbstractTypeExtension
             $email = $form->getData();
             $field = $form->get(self::FIELD);
 
-            if (!$email instanceof Email || !$form->isValid() || !$field->isSubmitted() || !is_string($field->getData()) || '' === $field->getData()) {
+            if (!$email instanceof Email || !$form->isValid()) {
+                return;
+            }
+
+            // A segment Email is sent by Mautic itself: whatever the page sent (a disabled field sends nothing), it is Mautic.
+            $provider = 'list' === $email->getEmailType() ? EmailVariables::PROVIDER_MAUTIC : $field->getData();
+
+            if (!is_string($provider) || '' === $provider || ('list' !== $email->getEmailType() && !$field->isSubmitted())) {
                 return;
             }
 
@@ -90,8 +101,17 @@ class EmailProviderExtension extends AbstractTypeExtension
 
             // Keyed by Email: a batch request saves several, each must get only its own value.
             $byEmail                        = (array) $attributes->get(self::REQUEST_ATTRIBUTE, []);
-            $byEmail[spl_object_id($email)] = $field->getData();
+            $byEmail[spl_object_id($email)] = $provider;
             $attributes->set(self::REQUEST_ATTRIBUTE, $byEmail);
         }, -10);
+    }
+
+    private function initialProvider(mixed $email, mixed $emailId): string
+    {
+        if ($email instanceof Email && 'list' === $email->getEmailType()) {
+            return EmailVariables::PROVIDER_MAUTIC;
+        }
+
+        return null === $emailId ? EmailVariables::PROVIDER_N8N : $this->emailVariablesRepository->getProviderForEmail((int) $emailId);
     }
 }
