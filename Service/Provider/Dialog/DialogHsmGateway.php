@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MauticPlugin\N8nDispatchBundle\Service\Provider\Dialog;
 
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 use Doctrine\ORM\EntityManagerInterface;
 use Mautic\IntegrationsBundle\Exception\IntegrationNotFoundException;
 use Mautic\IntegrationsBundle\Helper\IntegrationsHelper;
@@ -47,6 +49,7 @@ final class DialogHsmGateway implements HsmProviderGateway
         private readonly SendWhatsAppMessageHandler $handler,
         private readonly LoggerInterface $logger,
         private readonly ?EventDispatcherInterface $dispatcher = null,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -87,6 +90,23 @@ final class DialogHsmGateway implements HsmProviderGateway
      * to track.
      */
     public function send(HsmSendRequest $request): HsmSendResult
+    {
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_DIALOG, 'hsm send to DialogHSM plugin (template '.$request->template.', number #'.$request->numberId.')', $request->contactId, null, 'campaign log #'.($request->logId ?? '-').($request->resend ? ', resend' : ''));
+        $result = $this->deliver($request);
+        EventLog::note(
+            $this->eventLog,
+            EventLogEntry::SOURCE_DIALOG,
+            $result->accepted ? 'hsm accepted by DialogHSM' : 'hsm refused by DialogHSM',
+            $request->contactId,
+            null,
+            $result->accepted ? 'wamid '.($result->wamid ?? '-').', HTTP '.($result->httpStatus ?? '-') : trim(($result->error ?? '').' HTTP '.($result->httpStatus ?? '-')),
+            !$result->accepted,
+        );
+
+        return $result;
+    }
+
+    private function deliver(HsmSendRequest $request): HsmSendResult
     {
         if (!$this->isAvailable()) {
             return HsmSendResult::refused('The DialogHSM plugin is not available on this instance.');

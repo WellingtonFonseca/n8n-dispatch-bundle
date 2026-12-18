@@ -10,6 +10,8 @@ use MauticPlugin\MauticInfobipBundle\Entity\InfobipNumber;
 use MauticPlugin\MauticInfobipBundle\Integration\MauticInfobipIntegration;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipSmsSender;
 use MauticPlugin\MauticInfobipBundle\Service\InfobipErrorCodes;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendRequest;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\SmsSendResult;
@@ -32,6 +34,7 @@ final class InfobipSmsGateway implements SmsProviderGateway
         private readonly EntityManagerInterface $entityManager,
         private readonly InfobipSmsSender $sender,
         private readonly LoggerInterface $logger,
+        private readonly ?EventLog $eventLog = null,
     ) {
     }
 
@@ -67,6 +70,23 @@ final class InfobipSmsGateway implements SmsProviderGateway
     }
 
     public function send(SmsSendRequest $request): SmsSendResult
+    {
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_INFOBIP, 'sms send to Infobip plugin (number #'.$request->numberId.', '.$request->origin.')', $request->contactId, null, 'campaign log #'.($request->logId ?? '-'));
+        $result = $this->deliver($request);
+        EventLog::note(
+            $this->eventLog,
+            EventLogEntry::SOURCE_INFOBIP,
+            $result->accepted ? 'sms accepted by Infobip' : 'sms refused by Infobip',
+            $request->contactId,
+            null,
+            $result->accepted ? 'message id '.($result->messageId ?? '-').', HTTP '.($result->httpStatus ?? '-') : trim(($result->code ? $result->code.': ' : '').($result->error ?? '').' HTTP '.($result->httpStatus ?? '-')),
+            !$result->accepted,
+        );
+
+        return $result;
+    }
+
+    private function deliver(SmsSendRequest $request): SmsSendResult
     {
         if (!$this->isAvailable()) {
             return SmsSendResult::refused('The Infobip plugin is not available on this instance.');

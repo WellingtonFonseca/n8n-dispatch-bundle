@@ -26,6 +26,8 @@ use MauticPlugin\N8nDispatchBundle\Service\StatusTracker;
 use MauticPlugin\N8nDispatchBundle\Service\TemplateVariableScanner;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * Handles the "Send via n8n (SMS)" Campaign Action — same shape as
@@ -78,8 +80,9 @@ class SmsCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
         private SmsProviderGateway $providerGateway,
         ?StatusTracker $statusTracker = null,
         private ?SmsAccountAlert $accountAlert = null,
+        ?EventLog $eventLog = null,
     ) {
-        parent::__construct($integrationHelper, $httpClient, $logger, $variableResolver, $dncModel, $failureReasons, $statusTracker);
+        parent::__construct($integrationHelper, $httpClient, $logger, $variableResolver, $dncModel, $failureReasons, $statusTracker, $eventLog);
     }
 
     public static function getSubscribedEvents(): array

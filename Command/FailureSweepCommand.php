@@ -10,6 +10,8 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * Cleans the step failure table and alerts about the steps that hold stuck contacts (Service/Alert/FailingStepAlerts.php).
@@ -20,7 +22,7 @@ class FailureSweepCommand extends Command
 {
     public const NAME = 'n8ndispatch:failure:sweep';
 
-    public function __construct(private FailingStepAlerts $alerts, private ScheduledRun $scheduledRun)
+    public function __construct(private FailingStepAlerts $alerts, private ScheduledRun $scheduledRun, private ?EventLog $eventLog = null)
     {
         parent::__construct();
     }
@@ -36,6 +38,7 @@ class FailureSweepCommand extends Command
             $result = $this->alerts->sweep(new \DateTimeImmutable());
             $line   = sprintf('cleaned %d, failing steps %d, stuck contacts %d', $result['cleaned'], $result['steps'], $result['contacts']);
             $output->writeln($line);
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_SWEEP, 'failure sweep ran', null, null, $line);
 
             return ['ok' => true, 'summary' => $line];
         });

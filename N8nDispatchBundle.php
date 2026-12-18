@@ -9,6 +9,7 @@ use Mautic\CoreBundle\Factory\MauticFactory;
 use Mautic\PluginBundle\Bundle\PluginBundleBase;
 use Mautic\PluginBundle\Entity\Plugin;
 use MauticPlugin\N8nDispatchBundle\Entity\AlertLogEntry;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
 use MauticPlugin\N8nDispatchBundle\Entity\DispatchCallback;
 use MauticPlugin\N8nDispatchBundle\Entity\DispatchTracking;
 use MauticPlugin\N8nDispatchBundle\Entity\EmailVariables;
@@ -46,7 +47,7 @@ class N8nDispatchBundle extends PluginBundleBase
             $toInstall[] = $metadata[EmailVariables::class];
         }
 
-        foreach ([DispatchTracking::class => DispatchTracking::TABLE_NAME, DispatchCallback::class => DispatchCallback::TABLE_NAME, PollRun::class => PollRun::TABLE_NAME, AlertLogEntry::class => AlertLogEntry::TABLE_NAME, MirrorSyncState::class => MirrorSyncState::TABLE_NAME, StepFailure::class => StepFailure::TABLE_NAME] as $entity => $table) {
+        foreach ([DispatchTracking::class => DispatchTracking::TABLE_NAME, DispatchCallback::class => DispatchCallback::TABLE_NAME, PollRun::class => PollRun::TABLE_NAME, AlertLogEntry::class => AlertLogEntry::TABLE_NAME, EventLogEntry::class => EventLogEntry::TABLE_NAME, MirrorSyncState::class => MirrorSyncState::TABLE_NAME, StepFailure::class => StepFailure::TABLE_NAME] as $entity => $table) {
             if (!empty($metadata[$entity]) && (null === $installedSchema || !$installedSchema->hasTable($table))) {
                 $toInstall[] = $metadata[$entity];
             }

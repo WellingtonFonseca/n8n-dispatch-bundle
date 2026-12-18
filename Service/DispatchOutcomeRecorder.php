@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MauticPlugin\N8nDispatchBundle\Service;
 
 use Mautic\CampaignBundle\Entity\LeadEventLog;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * What the Email, SMS and HSM campaign actions keep once n8n answered, accepted
@@ -34,6 +36,7 @@ final class DispatchOutcomeRecorder
         int $statusCode,
         bool $accepted,
         array $extra = [],
+        ?EventLog $eventLog = null,
     ): void {
         $body       = json_decode($rawBody, true);
         $nestedBody = is_array($body['body'] ?? null) ? $body['body'] : [];
@@ -74,5 +77,15 @@ final class DispatchOutcomeRecorder
         }
 
         $log->appendToMetadata(['n8ndispatch' => $n8ndispatch] + $metadata);
+
+        EventLog::note(
+            $eventLog,
+            EventLogEntry::SOURCE_N8N,
+            $channel.' n8n answered '.$statusCode.($accepted ? ' (accepted)' : ' (not accepted)'),
+            null !== $log->getLead() ? (int) $log->getLead()->getId() : null,
+            $campaignLogId,
+            ($metadata ? 'ids: '.json_encode($metadata, \JSON_UNESCAPED_UNICODE) : 'no ids returned').(!$accepted ? '; answer: '.mb_substr(trim($rawBody), 0, 300) : ''),
+            !$accepted,
+        );
     }
 }

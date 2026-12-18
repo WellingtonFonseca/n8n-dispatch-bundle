@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace MauticPlugin\N8nDispatchBundle\Service;
 
 use Mautic\PluginBundle\Helper\IntegrationHelper;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncState;
 use MauticPlugin\N8nDispatchBundle\Entity\MirrorSyncStateRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * The only sender of email.save: posts one Email to the webhook and records the result, which the resync job reads.
@@ -28,6 +30,7 @@ class MirrorSync
         private LoggerInterface $logger,
         private MirrorSyncPayload $payload,
         private MirrorSyncStateRepository $states,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -113,6 +116,8 @@ class MirrorSync
 
     private function record(int $emailId, string $status, string $contentHash, ?int $httpStatus, ?string $error, string $source, \DateTimeImmutable $now): void
     {
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_MIRROR, 'email '.$emailId.' sync '.$status.' ('.$source.')', null, null, $error ?? (null === $httpStatus ? null : 'HTTP '.$httpStatus), MirrorSyncState::STATUS_FAILED === $status);
+
         try {
             $this->states->record($emailId, $status, $contentHash, $httpStatus, $error, $source, $now);
         } catch (\Throwable $e) {

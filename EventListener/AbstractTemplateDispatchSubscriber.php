@@ -19,6 +19,8 @@ use MauticPlugin\N8nDispatchBundle\Service\WebhookSettings;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * What the SMS and HSM "Send via n8n" campaign actions share: the step's
@@ -55,6 +57,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
         protected DncModel $dncModel,
         protected DispatchFailureReasons $failureReasons,
         protected ?StatusTracker $statusTracker = null,
+        protected ?EventLog $eventLog = null,
     ) {
     }
 
@@ -156,6 +159,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
             $webhook = WebhookSettings::forAction($this->integrationHelper, $this->action());
 
             if (is_string($webhook)) {
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step failed: no webhook for '.$this->action(), null, null, $webhook, true);
                 $event->failAll($this->failureReasons->translated($webhook));
 
                 return;
@@ -186,7 +190,11 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
         // dispatchToContact() for the full reasoning). WhatsApp has no
         // channel of its own to check against, so 'sms' is the closest real
         // proxy for both: a contact opted out of SMS is opted out of HSM too.
+        $contactId = (int) $contact->getId();
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step start ('.$this->action().')', $contactId, (int) $log->getId());
+
         if (DoNotContact::IS_CONTACTABLE !== $this->dncModel->isContactable($contact, 'sms')) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' skipped: do not contact', $contactId, (int) $log->getId());
             // Passed with the reason (as core does): a failed step would be retried until the campaign is unpublished.
             $event->passWithError($log, $this->failureReasons->translated(DispatchFailureReasons::DO_NOT_CONTACT, ['%channel%' => 'sms']));
 
@@ -199,6 +207,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
         // contact (the granularity core's own SmsModel::sendSms() uses for
         // 'missing_number') rather than the whole batch.
         if ('' === $phone) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' failed: contact has no phone', $contactId, (int) $log->getId(), null, true);
             $event->fail($log, $this->failureReasons->translated(DispatchFailureReasons::NO_PHONE));
 
             return;
@@ -215,6 +224,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
         $payload = $this->buildPayload($contact, $phone, $status, $step, $variables);
 
         try {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, $this->label().' calling n8n ('.$this->action().')', $contactId, (int) $log->getId());
             $response = $this->httpClient->request('POST', $webhookUrl, [
                 'headers' => $headers,
                 'json'    => $payload,
@@ -233,13 +243,16 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
                 $reason = $emptyFails
                     ? $this->failureReasons->text(DispatchFailureReasons::EMPTY_RESPONSE, ['%action%' => $this->action()])
                     : $this->failureReasons->fromResponseBody($rawBody, $statusCode);
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step failed', $contactId, (int) $log->getId(), $this->failureReasons->reason($reason), true);
                 $event->fail($log, $this->failureReasons->reason($reason));
 
                 return;
             }
 
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step passed', $contactId, (int) $log->getId());
             $event->pass($log);
         } catch (\Throwable $e) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, $this->label().' call to n8n failed', $contactId, (int) $log->getId(), $e->getMessage(), true);
             $this->logger->error('N8nDispatch: '.$this->label().' dispatch failed for contact '.$contact->getId().': '.$e->getMessage());
             $event->fail($log, $this->failureReasons->reason($e->getMessage()));
         }
@@ -290,6 +303,8 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
             $rawBody,
             $statusCode,
             $statusCode < 300 && !$failedEmpty,
+            [],
+            $this->eventLog,
         );
     }
 }

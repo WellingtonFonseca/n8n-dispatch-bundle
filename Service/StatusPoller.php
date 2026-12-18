@@ -7,6 +7,8 @@ namespace MauticPlugin\N8nDispatchBundle\Service;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\N8nDispatchBundle\Entity\DispatchTracking;
 use MauticPlugin\N8nDispatchBundle\Integration\N8nDispatchIntegration;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -34,6 +36,7 @@ class StatusPoller
         private LoggerInterface $logger,
         private StatusPollSettings $settings,
         private CallPacer $pacer,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -114,6 +117,7 @@ class StatusPoller
             } catch (\Throwable $e) {
                 $this->logger->error('N8nDispatch: '.$channel.'.status call failed: '.$e->getMessage());
                 $summary['error'] = $e->getMessage();
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_POLL, $channel.' status poll: call to n8n failed', null, null, $e->getMessage(), true);
 
                 break;
             } finally {
@@ -122,6 +126,7 @@ class StatusPoller
 
             if ($statusCode >= 300) {
                 $summary['error'] = 'webhook returned HTTP '.$statusCode.'.';
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_POLL, $channel.' status poll: n8n answered '.$statusCode, null, null, null, true);
 
                 break;
             }
@@ -137,6 +142,7 @@ class StatusPoller
             $applied = $this->tracker->apply($parsed['items'], $now);
 
             ++$summary['calls'];
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_POLL, $channel.' status poll call', null, null, sprintf('asked %d, changed %d, unchanged %d, unknown %d, invalid %d', count($items), $applied['changed'], $applied['unchanged'], $applied['unknown'], $parsed['invalid']));
             $summary['requested'] += count($items);
             $summary['invalid']   += $parsed['invalid'];
 

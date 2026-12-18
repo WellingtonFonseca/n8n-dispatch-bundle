@@ -32,6 +32,8 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * Handles the "Send via n8n (Email)" Campaign Action, one contact at a time
@@ -76,6 +78,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
         private DispatchFailureReasons $failureReasons,
         private ?StatusTracker $statusTracker = null,
         private ?DirectEmailDispatch $direct = null,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -142,6 +145,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
         $webhook = WebhookSettings::forAction($this->integrationHelper, self::ACTION);
 
         if (is_string($webhook)) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step failed: no webhook for '.self::ACTION, null, null, $webhook, true);
             $event->failAll($this->failureReasons->translated($webhook));
 
             return;
@@ -180,7 +184,12 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
         array $headers,
         ?string $templateCopyHash,
     ): void {
+        $contactId = (int) $contact->getId();
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step start (n8n), email #'.$emailId, $contactId, (int) $log->getId());
+
         if ($this->dncGuard->passIfNotContactable($event, $log, $contact)) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email skipped: do not contact', $contactId, (int) $log->getId());
+
             return;
         }
 
@@ -197,6 +206,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
         $payload                             = $this->buildPayload($emailId, $contact, $status, $variables, $language);
 
         try {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, 'email calling n8n ('.self::ACTION.')', $contactId, (int) $log->getId());
             $response = $this->httpClient->request('POST', $webhookUrl, [
                 'headers' => $headers,
                 'json'    => $payload,
@@ -230,6 +240,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
                 // "Email sent", and it's a better fit than the contact's
                 // history staying blank for an attempt that did happen.
                 $this->createStat($email, $contact, $contactEmail, $idHash, $templateCopyHash, true);
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step failed', $contactId, (int) $log->getId(), $this->failureReasons->reason($this->failureReasons->fromResponseBody($response->getContent(false), $statusCode)), true);
                 $event->fail($log, $this->failureReasons->reason($this->failureReasons->fromResponseBody($response->getContent(false), $statusCode)));
 
                 return;
@@ -237,6 +248,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
 
             $this->createStat($email, $contact, $contactEmail, $idHash, $templateCopyHash, false);
 
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step passed', $contactId, (int) $log->getId());
             $event->pass($log);
         } catch (\Throwable $e) {
             // A transport-level failure (connection refused, DNS, timeout)
@@ -245,6 +257,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
             // above — same treatment.
             $this->createStat($email, $contact, $contactEmail, $idHash, $templateCopyHash, true);
             $this->logger->error('N8nDispatch: dispatch failed for contact '.$contact->getId().': '.$e->getMessage());
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, 'email call to n8n failed', $contactId, (int) $log->getId(), $e->getMessage(), true);
             $event->fail($log, $this->failureReasons->reason($e->getMessage()));
         }
     }
@@ -495,6 +508,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
             $statusCode,
             $statusCode < 300,
             null !== $templateCopyHash ? ['templateCopyHash' => $templateCopyHash] : [],
+            $this->eventLog,
         );
     }
 }

@@ -6,10 +6,12 @@ namespace MauticPlugin\N8nDispatchBundle\Service\Alert;
 
 use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\N8nDispatchBundle\Entity\AlertLogEntry;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
 use MauticPlugin\N8nDispatchBundle\Entity\AlertLogEntryRepository;
 use MauticPlugin\N8nDispatchBundle\Service\WebhookSettings;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * Posts an alert to the same webhook as the dispatches, with the header `X-N8n-Dispatch-Action: alert.<type>`, so the
@@ -27,6 +29,7 @@ class AlertSender
         private HttpClientInterface $httpClient,
         private LoggerInterface $logger,
         private AlertLogEntryRepository $alertLog,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -131,6 +134,8 @@ class AlertSender
         // most alerts carry `campaign` {id, name, url}; the bounce spike carries the campaign's own `name`
         $campaign = $data['campaign'] ?? $data;
         $subject  = is_array($campaign) && is_string($campaign['name'] ?? null) ? $campaign['name'] : null;
+
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_ALERT, 'alert.'.$type.' '.$outcome.($reason ? ' ('.$reason.')' : ''), null, null, $detail ?? $subject, AlertLogEntry::OUTCOME_SENT !== $outcome);
 
         try {
             $this->alertLog->record(new \DateTimeImmutable(), $type, $outcome, $reason, $detail, $subject);

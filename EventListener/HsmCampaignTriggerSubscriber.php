@@ -25,6 +25,8 @@ use MauticPlugin\N8nDispatchBundle\Service\Provider\NullHsmProviderGateway;
 use MauticPlugin\N8nDispatchBundle\Service\StatusTracker;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 
 /**
  * Handles the "Send via n8n (HSM)" Campaign Action — same
@@ -82,8 +84,9 @@ class HsmCampaignTriggerSubscriber extends AbstractTemplateDispatchSubscriber
         DispatchFailureReasons $failureReasons,
         ?StatusTracker $statusTracker = null,
         private HsmProviderGateway $providerGateway = new NullHsmProviderGateway(),
+        ?EventLog $eventLog = null,
     ) {
-        parent::__construct($integrationHelper, $httpClient, $logger, $variableResolver, $dncModel, $failureReasons, $statusTracker);
+        parent::__construct($integrationHelper, $httpClient, $logger, $variableResolver, $dncModel, $failureReasons, $statusTracker, $eventLog);
     }
 
     public static function getSubscribedEvents(): array

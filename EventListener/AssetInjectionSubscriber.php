@@ -12,7 +12,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  * Loads n8ndispatch-shared.js, email-tab-variables.js, email-sender-alert.js,
  * campaign-sms-dispatch.js, campaign-hsm-dispatch.js,
  * campaign-timeline-scheduled.js, campaign-preview-icons.js,
- * template-status-toggle.js, plugin-about-tab.js, plugin-changelog-tab.js, plugin-alerts-tab.js, plugin-mirror-tab.js, and
+ * template-status-toggle.js, plugin-about-tab.js, plugin-changelog-tab.js, plugin-alerts-tab.js, plugin-mirror-tab.js, plugin-log-tab.js, and
  * n8ndispatch.css globally,
  * the same way GrapesJsBuilderBundle injects its own JS/vars via
  * 'page.header.left' (a context rendered on every admin page, not just the
@@ -61,6 +61,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
         $changelogJsRelativePath   = 'Assets/js/plugin-changelog-tab.js';
         $alertsJsRelativePath      = 'Assets/js/plugin-alerts-tab.js';
         $mirrorJsRelativePath      = 'Assets/js/plugin-mirror-tab.js';
+        $logJsRelativePath         = 'Assets/js/plugin-log-tab.js';
         $resendJsRelativePath      = 'Assets/js/dispatch-resend.js';
         $middleClickJsRelativePath = 'Assets/js/template-modal-middle-click.js';
         $statusJsRelativePath      = 'Assets/js/template-status-toggle.js';
@@ -81,6 +82,7 @@ class AssetInjectionSubscriber implements EventSubscriberInterface
             .'<script src="/plugins/N8nDispatchBundle/'.$changelogJsRelativePath.'?v='.$this->assetVersion($changelogJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$alertsJsRelativePath.'?v='.$this->assetVersion($alertsJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$mirrorJsRelativePath.'?v='.$this->assetVersion($mirrorJsRelativePath).'"></script>'
+            .'<script src="/plugins/N8nDispatchBundle/'.$logJsRelativePath.'?v='.$this->assetVersion($logJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$resendJsRelativePath.'?v='.$this->assetVersion($resendJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$middleClickJsRelativePath.'?v='.$this->assetVersion($middleClickJsRelativePath).'"></script>'
             .'<script src="/plugins/N8nDispatchBundle/'.$statusJsRelativePath.'?v='.$this->assetVersion($statusJsRelativePath).'"></script>'

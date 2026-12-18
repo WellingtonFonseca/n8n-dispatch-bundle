@@ -17,6 +17,8 @@ use MauticPlugin\N8nDispatchBundle\Service\Alert\ResendFailedAlert;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\HsmProviderOutcome;
 use MauticPlugin\N8nDispatchBundle\Service\Provider\ProviderResender;
 use MauticPlugin\N8nDispatchBundle\Twig\StatusExtension;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -74,6 +76,7 @@ class DispatchResender
         private ?ResendFailedAlert $failedAlert = null,
         private ?ProviderResender $providerResender = null,
         private ?EmailVariablesRepository $emailVariablesRepository = null,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -196,6 +199,35 @@ class DispatchResender
      */
     public function resend(int $logId, ?string $userEmail, ?array $confirmed = null): array
     {
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_RESEND, 'resend asked', $this->contactOf($logId), $logId, 'by '.($userEmail ?? 'unknown user'));
+        $result = $this->doResend($logId, $userEmail, $confirmed);
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_RESEND, 'resend '.($result['ok'] ? 'done' : 'not done'), $this->contactOf($logId), $logId, $result['message'], !$result['ok']);
+
+        return $result;
+    }
+
+    private function contactOf(int $logId): ?int
+    {
+        if (null === $this->eventLog) {
+            return null;
+        }
+
+        try {
+            $log = $this->em->find(LeadEventLog::class, $logId);
+
+            return null !== $log && null !== $log->getLead() ? (int) $log->getLead()->getId() : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @param array<string, string>|null $confirmed
+     *
+     * @return array{ok: bool, message: string}
+     */
+    private function doResend(int $logId, ?string $userEmail, ?array $confirmed): array
+    {
         /** @var LeadEventLog|null $log */
         $log = $this->em->find(LeadEventLog::class, $logId);
 
@@ -262,10 +294,13 @@ class DispatchResender
         $note = $this->note($userEmail);
 
         try {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, $channel.' resend: calling n8n ('.self::ACTION_BY_CHANNEL[$channel].')', $this->contactOf($logId), $logId);
             $response   = $this->httpClient->request('POST', $webhookUrl, ['headers' => $headers, 'json' => $body]);
             $statusCode = $response->getStatusCode();
             $rawBody    = $response->getContent(false);
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, $channel.' resend: n8n answered '.$statusCode, $this->contactOf($logId), $logId, $statusCode >= 300 ? mb_substr(trim($rawBody), 0, 300) : null, $statusCode >= 300);
         } catch (\Throwable $e) {
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_N8N, $channel.' resend: call to n8n failed', $this->contactOf($logId), $logId, $e->getMessage(), true);
             $this->logger->error('N8nDispatch: resend failed for log '.$logId.': '.$e->getMessage());
 
             // The call was made but never answered: recorded as a failed attempt, status 0 (not a 2xx).

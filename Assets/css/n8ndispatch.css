@@ -433,7 +433,8 @@ a[data-n8n-status-action]:hover * {
 .modal-dialog:has(.n8ndispatch-resend),
 .modal-dialog:has(.n8ndispatch-about-block),
 .modal-dialog:has(.n8ndispatch-alert-log-block),
-.modal-dialog:has(.n8ndispatch-mirror-log-block) {
+.modal-dialog:has(.n8ndispatch-mirror-log-block),
+.modal-dialog:has(.n8ndispatch-event-log-block) {
     width: 780px;
     max-width: 95vw;
 }
@@ -663,4 +664,29 @@ a[data-n8n-status-action]:hover * {
 .n8ndispatch-vgrid-head.n8ndispatch-vgrid-sticky {
     position: fixed;
     z-index: 900;
+}
+
+/* The Log tab: filter fields in a row, the step (last column) wraps like the detail of the alert log. */
+.n8ndispatch-event-log-filter {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.n8ndispatch-event-log-filter label {
+    font-weight: normal;
+    margin: 0;
+}
+
+.n8ndispatch-event-log td:nth-child(2) {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.n8ndispatch-event-log td:last-child {
+    min-width: 280px;
+    white-space: normal;
+    word-break: break-word;
 }

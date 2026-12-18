@@ -9,6 +9,8 @@ use Mautic\EmailBundle\Helper\MailHelper;
 use Mautic\EmailBundle\Model\EmailModel;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\LeadModel;
+use MauticPlugin\N8nDispatchBundle\Entity\EventLogEntry;
+use MauticPlugin\N8nDispatchBundle\Service\Log\EventLog;
 use MauticPlugin\N8nDispatchBundle\UnsubscribeVariable;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -44,6 +46,7 @@ class DirectEmailSender
         private DispatchFailureReasons $failureReasons,
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
+        private ?EventLog $eventLog = null,
     ) {
     }
 
@@ -56,6 +59,29 @@ class DirectEmailSender
      * @return array{outcome: string, reason: ?string, statId: ?int}
      */
     public function send(Lead $contact, Email $email, int $eventId, array $variables): array
+    {
+        $contactId = (int) $contact->getId();
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send start (Mautic mailer)', $contactId, null, 'email #'.(int) $email->getId().', campaign event #'.$eventId);
+        $result = $this->deliver($contact, $email, $eventId, $variables);
+        EventLog::note(
+            $this->eventLog,
+            EventLogEntry::SOURCE_EMAIL,
+            'email direct send '.$result['outcome'],
+            $contactId,
+            null,
+            trim('email #'.(int) $email->getId().($result['statId'] ? ', stat #'.$result['statId'] : '').($result['reason'] ? ': '.$result['reason'] : '')),
+            self::FAILED === $result['outcome'],
+        );
+
+        return $result;
+    }
+
+    /**
+     * @param array<string, mixed> $variables
+     *
+     * @return array{outcome: string, reason: ?string, statId: ?int}
+     */
+    private function deliver(Lead $contact, Email $email, int $eventId, array $variables): array
     {
         // An Email with no HTML and no theme would go out with nothing but the unsubscribe footer: refused before it reaches anyone,
         // and every contact of the step stays waiting for the Email to be fixed (core tries a failed step again).
