@@ -498,7 +498,7 @@ class DispatchResender
             return $empty;
         }
 
-        $result    = $this->directSender->send($log->getLead(), $email, (int) $log->getEvent()->getId(), $variables);
+        $result    = $this->directSender->send($log->getLead(), $email, (int) $log->getEvent()->getId(), $variables, (int) $log->getId());
         $refused   = in_array($result['outcome'], [DirectEmailSender::FAILED, DirectEmailSender::SKIPPED], true);
 
         $new = array_diff_key($metadata, array_flip(['errors', 'failed', 'reason', 'n8ndispatch_resend']));

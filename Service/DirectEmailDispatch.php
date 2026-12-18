@@ -85,7 +85,7 @@ class DirectEmailDispatch
                 continue;
             }
 
-            $result = $this->sender->send($contact, $email, $eventId, $variables);
+            $result = $this->sender->send($contact, $email, $eventId, $variables, (int) $log->getId());
 
             $this->record($log, $contact, $emailId, $status, $language, $variables, $result['outcome'], $result['statId']);
 

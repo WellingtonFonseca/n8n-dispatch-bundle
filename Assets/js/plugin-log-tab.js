@@ -69,6 +69,14 @@
                 }
 
                 var disposition = response.headers.get('Content-Disposition') || '';
+
+                // an expired session answers with the login page (a redirect, 200 OK): never saved as the log file
+                if (response.redirected || disposition.indexOf('attachment') === -1) {
+                    $error.text(response.redirected ? 'Session expired. Reload the page and sign in again.' : 'The server did not send a file. Reload the page and try again.');
+
+                    return;
+                }
+
                 var match = /filename="([^"]+)"/.exec(disposition);
 
                 return response.blob().then(function (blob) {

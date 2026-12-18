@@ -14,6 +14,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -50,38 +51,64 @@ class EventLogController extends CommonController
             }
         }
 
-        $found     = $entries->filtered(['from' => $period->from, 'to' => $period->to], EventLogEntryRepository::MAX_ROWS + 1);
-        $truncated = count($found) > EventLogEntryRepository::MAX_ROWS;
-        $rows      = array_map(fn (array $row): array => $this->present($row, $zone), $truncated ? array_slice($found, 1) : $found);
+        $name   = 'n8n-dispatch-log-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
+        $filter = ['from' => $period->from, 'to' => $period->to];
 
-        if ($truncated) {
-            array_unshift($rows, ['date' => '', 'level' => 'info', 'source' => 'log', 'step' => 'truncated', 'contact' => null, 'dispatch' => null, 'message' => sprintf('Only the newest %d rows are included; older rows of this period were left out. Narrow the period to see them.', EventLogEntryRepository::MAX_ROWS)]);
+        if ('xlsx' === $request->query->get('format')) {
+            $cap       = EventLogEntryRepository::XLSX_MAX_ROWS;
+            $found     = $entries->filtered($filter, $cap + 1);
+            $truncated = count($found) > $cap;
+            $rows      = array_map(fn (array $row): array => $this->present($row, $zone), $truncated ? array_slice($found, 1) : $found);
+
+            if ($truncated) {
+                array_unshift($rows, $this->truncatedRow($cap));
+            }
+
+            return $this->excel($rows, $name);
         }
 
-        $name   = 'n8n-dispatch-log-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
-
-        return 'xlsx' === $request->query->get('format') ? $this->excel($rows, $name) : $this->csv($rows, $name);
+        return $this->csv($entries, $filter, $zone, $name);
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
+     * Streamed: the rows are read in chunks and written to the output as they come, so a busy instance never holds the file in memory.
+     *
+     * @param array{from: \DateTimeImmutable|null, to: \DateTimeImmutable|null} $filter
      */
-    private function csv(array $rows, string $name): Response
+    private function csv(EventLogEntryRepository $entries, array $filter, \DateTimeZone $zone, string $name): Response
     {
-        $handle = fopen('php://temp', 'r+');
+        $cap    = EventLogEntryRepository::MAX_ROWS;
+        $window = $entries->window($filter, $cap);
 
-        fwrite($handle, "\xEF\xBB\xBF"); // UTF-8 BOM: Excel reads the accents right
-        fputcsv($handle, self::HEADER);
+        $response = new StreamedResponse(function () use ($entries, $filter, $window, $zone, $cap): void {
+            $out = fopen('php://output', 'w');
 
-        foreach ($rows as $row) {
-            fputcsv($handle, array_map(static fn ($value): string => (string) ($value ?? ''), $row));
-        }
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM: Excel reads the accents right
+            fputcsv($out, self::HEADER);
 
-        rewind($handle);
-        $csv = (string) stream_get_contents($handle);
-        fclose($handle);
+            if ($window['truncated']) {
+                fputcsv($out, array_map(static fn ($value): string => (string) ($value ?? ''), $this->truncatedRow($cap)));
+            }
 
-        return $this->attachment($csv, 'text/csv; charset=UTF-8', $name.'.csv');
+            foreach ($entries->stream($filter, $window['start'], $cap) as $row) {
+                fputcsv($out, array_map(static fn ($value): string => (string) ($value ?? ''), $this->present($row, $zone)));
+            }
+
+            fclose($out);
+        });
+
+        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
+        $response->headers->set('Content-Disposition', 'attachment; filename="'.$name.'.csv"');
+
+        return $response;
+    }
+
+    /**
+     * @return array{date: string, level: string, source: string, step: string, contact: null, dispatch: null, message: string}
+     */
+    private function truncatedRow(int $cap): array
+    {
+        return ['date' => '', 'level' => 'info', 'source' => 'log', 'step' => 'truncated', 'contact' => null, 'dispatch' => null, 'message' => sprintf('Only the newest %d rows are included; older rows of this period were left out. Narrow the period to see them.', $cap)];
     }
 
     /**

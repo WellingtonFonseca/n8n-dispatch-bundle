@@ -121,6 +121,7 @@ class CampaignTriggerSubscriber implements EventSubscriberInterface
                 /** @var LeadEventLog $log */
                 $log = $event->getPending()->get($logId);
 
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, 'email step '.$status.': recorded without sending', (int) $contact->getId(), (int) $log->getId(), 'email #'.$emailId);
                 $this->recordWithoutDispatch($event, $log, $contact, $campaign, $emailId, $status, $variablesConfig, $language);
             }
 

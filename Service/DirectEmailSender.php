@@ -55,17 +55,18 @@ class DirectEmailSender
      * rule or its queue) and sends it later; 'skipped': not sent and not worth a retry; 'failed': the mailer refused.
      *
      * @param array<string, mixed> $variables the resolved {{variables}}, by name
+     * @param int|null             $logId     the campaign log (LeadEventLog) id, written on the notes
      *
      * @return array{outcome: string, reason: ?string, statId: ?int}
      */
-    public function send(Lead $contact, Email $email, int $eventId, array $variables): array
+    public function send(Lead $contact, Email $email, int $eventId, array $variables, ?int $logId = null): array
     {
         $contactId = (int) $contact->getId();
-        EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send start (Mautic mailer)', $contactId, null, 'email #'.(int) $email->getId().', campaign event #'.$eventId);
+        EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send start (Mautic mailer)', $contactId, $logId, 'email #'.(int) $email->getId().', campaign event #'.$eventId);
         try {
             $result = $this->deliver($contact, $email, $eventId, $variables);
         } catch (\Throwable $e) {
-            EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send error', $contactId, null, 'email #'.(int) $email->getId().': '.$e->getMessage(), true);
+            EventLog::note($this->eventLog, EventLogEntry::SOURCE_EMAIL, 'email direct send error', $contactId, $logId, 'email #'.(int) $email->getId().': '.$e->getMessage(), true);
 
             throw $e;
         }
@@ -75,7 +76,7 @@ class DirectEmailSender
             EventLogEntry::SOURCE_EMAIL,
             'email direct send '.$result['outcome'],
             $contactId,
-            null,
+            $logId,
             trim('email #'.(int) $email->getId().($result['statId'] ? ', stat #'.$result['statId'] : '').($result['reason'] ? ': '.$result['reason'] : '')),
             self::FAILED === $result['outcome'],
         );

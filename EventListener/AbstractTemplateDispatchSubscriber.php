@@ -145,6 +145,7 @@ abstract class AbstractTemplateDispatchSubscriber implements EventSubscriberInte
                 /** @var LeadEventLog $log */
                 $log = $event->getPending()->get($logId);
 
+                EventLog::note($this->eventLog, EventLogEntry::SOURCE_CAMPAIGN, $this->label().' step '.$status.': recorded without sending ('.$this->action().')', (int) $contact->getId(), (int) $log->getId());
                 $this->recordWithoutDispatch($event, $log, $contact, $campaign, $status, $step, $variablesConfig);
             }
 
