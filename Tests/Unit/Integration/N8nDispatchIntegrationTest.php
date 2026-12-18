@@ -23,8 +23,9 @@ class N8nDispatchIntegrationTest extends TestCase
     {
         // the constructor takes a fixed list of core services, not needed for the form
         $integration = (new \ReflectionClass(N8nDispatchIntegration::class))->newInstanceWithoutConstructor();
-        $translator  = $this->createStub(\Symfony\Contracts\Translation\TranslatorInterface::class);
+        $translator  = $this->createStub(\Mautic\CoreBundle\Translation\Translator::class);
         $translator->method('trans')->willReturnArgument(0);
+        $translator->method('getLocale')->willReturn('en_US');
         (new \ReflectionProperty(\Mautic\PluginBundle\Integration\AbstractIntegration::class, 'translator'))->setValue($integration, $translator);
         $em = $this->createStub(\Doctrine\ORM\EntityManager::class);
         $em->method('getRepository')->willReturn($alertLog ?? $this->createStub(\MauticPlugin\N8nDispatchBundle\Entity\AlertLogEntryRepository::class));
