@@ -87,11 +87,13 @@ class DispatchController extends CommonController
 
     /**
      * "Exportar": the rows the filters of the screen match (all pages) as CSV or Excel, with the contact fields picked (?fields=a,b).
-     * Same permission as the screen.
+     * Screen permission plus the core contact export permissions.
      */
     public function exportAction(Request $request, DispatchListReader $reader, DispatchExporter $exporter, CoreParametersHelper $params, TranslatorInterface $translator): Response
     {
-        if (!$this->security->isGranted(self::PERMISSION)) {
+        // Bulk PII: same gate as the core contact export (lead:export:enable + view of all contacts), besides the screen permission.
+        if (!$this->security->isGranted(self::PERMISSION)
+            || !($this->security->isAdmin() || ($this->security->isGranted('lead:export:enable', 'MATCH_ONE') && $this->security->isGranted('lead:leads:viewother')))) {
             return $this->accessDenied();
         }
 
