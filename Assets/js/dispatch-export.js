@@ -8,6 +8,10 @@
 (function ($) {
     'use strict';
 
+    // Mautic runs the script again on every ajax page load; the handlers are delegated from the document, so bind once.
+    if (window.n8nDispatchExportBound) { return; }
+    window.n8nDispatchExportBound = true;
+
     function picked($box) {
         var value = $box.closest('form').find('[data-dispatch-export-value]').val();
 
