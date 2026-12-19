@@ -74,10 +74,10 @@ class DispatchExporter
     }
 
     /** The note that closes a cut file (newest rows are kept). */
-    public function truncatedNote(int $cap, int $columns): array
+    public function truncatedNote(int $cap, int $columns, string $key = 'mautic.n8ndispatch.dispatch.export.truncated'): array
     {
         $row    = array_fill(0, $columns, '');
-        $row[0] = $this->translator->trans('mautic.n8ndispatch.dispatch.export.truncated', ['%limit%' => $cap]);
+        $row[0] = $this->translator->trans($key, ['%limit%' => $cap]);
 
         return $row;
     }

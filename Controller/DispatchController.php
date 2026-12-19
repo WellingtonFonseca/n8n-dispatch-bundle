@@ -8,7 +8,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
-use MauticPlugin\N8nDispatchBundle\Controller\EventLogController;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchExporter;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFilters;
@@ -127,7 +126,7 @@ class DispatchController extends CommonController
             }
 
             if ($reader->exportScanCapped) { // status filter scans at most STATUS_SCAN_LIMIT rows: say the file was cut
-                yield $exporter->truncatedNote(DispatchListReader::STATUS_SCAN_LIMIT, count($header));
+                yield $exporter->truncatedNote(DispatchListReader::STATUS_SCAN_LIMIT, count($header), 'mautic.n8ndispatch.dispatch.export.scan_capped');
             }
         };
 
