@@ -32,6 +32,15 @@ class DispatchController extends CommonController
     private const SESSION_VAR   = 'n8ndispatch.dispatch';
     private const DEFAULT_LIMIT = 30;
 
+    /**
+     * Single gate for the export: used by exportAction and by the list (button hidden when it would be denied).
+     */
+    private function canExport(): bool
+    {
+        return $this->security->isGranted(self::PERMISSION)
+            && ($this->security->isAdmin() || ($this->security->isGranted('lead:export:enable', 'MATCH_ONE') && $this->security->isGranted('lead:leads:viewother')));
+    }
+
     public function indexAction(Request $request, DispatchListReader $reader, CoreParametersHelper $params, TranslatorInterface $translator, int $page = 1): Response
     {
         if (!$this->security->isGranted(self::PERMISSION)) {
@@ -75,6 +84,7 @@ class DispatchController extends CommonController
                 'options'     => $reader->filterOptions(),
                 'contactFields' => $reader->contactFields(),
                 'statuses'    => DispatchFilters::STATUSES,
+                'canExport'   => $this->canExport(),
             ],
             'contentTemplate' => '@N8nDispatch/Dispatch/list.html.twig',
             'passthroughVars' => [
@@ -92,8 +102,7 @@ class DispatchController extends CommonController
     public function exportAction(Request $request, DispatchListReader $reader, DispatchExporter $exporter, CoreParametersHelper $params, TranslatorInterface $translator): Response
     {
         // Bulk PII: same gate as the core contact export (lead:export:enable + view of all contacts), besides the screen permission.
-        if (!$this->security->isGranted(self::PERMISSION)
-            || !($this->security->isAdmin() || ($this->security->isGranted('lead:export:enable', 'MATCH_ONE') && $this->security->isGranted('lead:leads:viewother')))) {
+        if (!$this->canExport()) {
             return $this->accessDenied();
         }
 
