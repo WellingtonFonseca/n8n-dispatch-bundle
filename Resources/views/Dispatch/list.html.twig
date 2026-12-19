@@ -75,7 +75,7 @@
                 {% if hasFilters %}
                     <a href="{{ path('mautic_n8ndispatch.dispatch_index') }}" class="btn btn-ghost">{{ 'mautic.n8ndispatch.dispatch.filter.clear'|trans }}</a>
                 {% endif %}
-                <button type="button" class="btn btn-ghost" data-dispatch-export-toggle="1"><i class="ri-download-2-line"></i> {{ 'mautic.n8ndispatch.dispatch.export.button'|trans }}</button>
+                <button type="button" class="btn btn-ghost btn-nospin" data-dispatch-export-toggle="1"><i class="ri-download-2-line"></i> {{ 'mautic.n8ndispatch.dispatch.export.button'|trans }}</button>
             </div>
         </form>
         {# Export: a plain GET form carrying the filters that are applied now (the query of this page), the format and the extra contact fields picked as chips (Assets/js/dispatch-export.js). #}
@@ -105,7 +105,7 @@
                     </div>
                 </div>
             </div>
-            <button type="button" class="btn btn-primary" data-dispatch-export-download="1"><i class="ri-download-2-line"></i> {{ 'mautic.n8ndispatch.dispatch.export.download'|trans }}</button>
+            <button type="button" class="btn btn-primary btn-nospin" data-dispatch-export-download="1"><i class="ri-download-2-line"></i> {{ 'mautic.n8ndispatch.dispatch.export.download'|trans }}</button>
         </form>
         {% if capped %}
             <div class="alert alert-warning" style="margin: 0 15px 10px;">{{ 'mautic.n8ndispatch.dispatch.filter.capped'|trans({'%limit%': scanLimit}) }}</div>
