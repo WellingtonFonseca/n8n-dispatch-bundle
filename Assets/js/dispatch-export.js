@@ -49,6 +49,17 @@
         if ($panel.is(':visible')) { draw($panel.find('.dispatch-export-chips')); }
     });
 
+    // Mautic hooks form submits into its ajax loading bar (it never ends for a file); a plain navigation to the same URL downloads the file and keeps the page.
+    $(document).on('click', '[data-dispatch-export-download]', function () {
+        var $form = $(this).closest('form');
+        window.location.assign($form.attr('action') + '?' + $form.serialize());
+    });
+
+    $(document).on('submit', '#dispatch-export-panel', function (e) {
+        e.preventDefault();
+        $(this).find('[data-dispatch-export-download]').trigger('click');
+    });
+
     $(document).on('click', '.dispatch-export-chips', function () {
         $(this).find('.dispatch-export-typing').focus();
     });
