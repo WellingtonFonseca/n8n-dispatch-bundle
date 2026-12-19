@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Mautic\CampaignBundle\Entity\LeadEventLog;
 use Mautic\CoreBundle\Controller\CommonController;
 use Mautic\CoreBundle\Helper\CoreParametersHelper;
+use MauticPlugin\N8nDispatchBundle\Controller\EventLogController;
 use MauticPlugin\N8nDispatchBundle\Resolver\LocaleConventions;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchExporter;
 use MauticPlugin\N8nDispatchBundle\Service\DispatchFilters;
@@ -111,7 +112,7 @@ class DispatchController extends CommonController
         $name    = 'n8n-dispatches-'.(new \DateTimeImmutable('now', $zone))->format('Ymd-His');
 
         // Rows come in chunks; one past the cap tells the file was cut (the newest rows are kept, a note closes the file).
-        $rows = function () use ($reader, $exporter, $filters, $aliases, $zone, $cap, $header): \Generator {
+        $rows = function () use ($reader, $exporter, $filters, $aliases, $zone, $cap, $header, $xlsx): \Generator {
             $count = 0;
             foreach ($reader->exportChunks($filters, $aliases, $cap) as $chunk) {
                 foreach ($chunk as $item) {
@@ -121,8 +122,12 @@ class DispatchController extends CommonController
                         return;
                     }
 
-                    yield $exporter->present($item, $aliases, $zone);
+                    yield $exporter->present($item, $aliases, $zone, $xlsx);
                 }
+            }
+
+            if ($reader->exportScanCapped) { // status filter scans at most STATUS_SCAN_LIMIT rows: say the file was cut
+                yield $exporter->truncatedNote(DispatchListReader::STATUS_SCAN_LIMIT, count($header));
             }
         };
 
@@ -137,7 +142,7 @@ class DispatchController extends CommonController
         $response = new StreamedResponse(function () use ($rows, $header): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM: Excel reads the accents right
-            fputcsv($out, $header);
+            fputcsv($out, array_map(static fn ($value): string => EventLogController::safeCell($value), $header));
 
             foreach ($rows() as $row) {
                 fputcsv($out, $row);

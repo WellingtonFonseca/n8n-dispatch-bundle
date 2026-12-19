@@ -95,6 +95,9 @@ class DispatchListReader
         return ['items' => $this->mapRows(array_slice($rows, $offset, $limit)), 'total' => count($rows), 'capped' => $capped];
     }
 
+    /** True after exportChunks() when the status filter hit STATUS_SCAN_LIMIT: the file is cut at that many rows. */
+    public bool $exportScanCapped = false;
+
     /** Contact columns the export always carries (when the instance has the field), before the ones the user picks. */
     public const EXPORT_DEFAULT_FIELDS = ['phone', 'enro_academic_record'];
 
@@ -110,6 +113,7 @@ class DispatchListReader
             ->from(MAUTIC_TABLE_PREFIX.'lead_fields', 'f')
             ->where('f.object = :object')
             ->andWhere('f.is_published = 1')
+            ->andWhere('f.column_is_not_created = 0') // a field whose column is still pending would break the SELECT
             ->setParameter('object', 'lead')
             ->orderBy('f.label', 'ASC')
             ->executeQuery()
@@ -135,8 +139,9 @@ class DispatchListReader
      */
     public function exportChunks(DispatchFilters $filters, array $aliases, int $cap): \Generator
     {
-        $connection = $this->em->getConnection();
-        $select     = self::COLUMNS;
+        $this->exportScanCapped = false;
+        $connection             = $this->em->getConnection();
+        $select                 = self::COLUMNS;
         foreach ($aliases as $alias) {
             $select .= ', ld.'.$connection->quoteIdentifier($alias).' AS '.$connection->quoteIdentifier('cf_'.$alias);
         }
@@ -160,10 +165,12 @@ class DispatchListReader
                 ->setMaxResults(self::STATUS_SCAN_LIMIT + 1)
                 ->executeQuery()
                 ->fetchAllAssociative();
-            $rows = $this->withStatus(array_slice($rows, 0, self::STATUS_SCAN_LIMIT), $filters->status);
+            $this->exportScanCapped = count($rows) > self::STATUS_SCAN_LIMIT;
+            $rows                   = $this->withStatus(array_slice($rows, 0, self::STATUS_SCAN_LIMIT), $filters->status);
 
             foreach (array_chunk(array_slice($rows, 0, $cap + 1), 500) as $chunk) {
                 yield $attach($chunk);
+                $this->em->clear();
             }
 
             return;
@@ -184,6 +191,7 @@ class DispatchListReader
             }
 
             yield $attach($rows);
+            $this->em->clear(); // the tracker loads ORM entities per row; keep the unit of work flat
 
             if (count($rows) < min(1000, $cap + 1 - $offset)) {
                 return;

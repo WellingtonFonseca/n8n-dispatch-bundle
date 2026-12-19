@@ -50,7 +50,7 @@ class DispatchExporter
      *
      * @return list<string>
      */
-    public function present(array $item, array $aliases, \DateTimeZone $zone): array
+    public function present(array $item, array $aliases, \DateTimeZone $zone, bool $xlsx = false): array
     {
         $callbacks = null === $item['mauticState'] ? array_values(array_filter($this->tracker->viewForMetadata($item['metadata']), static fn (array $c): bool => 'logSendHsmId' !== $c['refType'])) : [];
 
@@ -71,7 +71,8 @@ class DispatchExporter
             $row[] = (string) ($item['contact'][$alias] ?? '');
         }
 
-        return array_map(static fn ($value): string => EventLogController::safeCell($value), $row);
+        // XLSX stores every cell as text (StringValueBinder): no guard, so '+55...' stays as typed. CSV keeps it.
+        return $xlsx ? $row : array_map(static fn ($value): string => EventLogController::safeCell($value), $row);
     }
 
     /** The note that closes a cut file (newest rows are kept). */
