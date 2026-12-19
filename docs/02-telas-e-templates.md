@@ -34,6 +34,8 @@ grupo: Uso
 - Precisa da permissão **Campanhas > Total**.
 - Colunas: data, status do retorno, modo do passo, tipo (Email, SMS ou HSM), campanha, template e contato.
 - Filtros: campanha, template, intervalo de datas e status do retorno.
+- **Exportar** (ao lado de Filtrar): escolha o **Formato** (CSV até 50.000 linhas ou Excel até 5.000), os **Campos extras do contato** e clique em **Baixar**. O arquivo traz os disparos dos filtros aplicados, de todas as páginas, os mais recentes primeiro, com o ID do contato. Se passar do limite, só as linhas mais recentes entram e uma linha de aviso fecha o arquivo.
+- O botão só aparece com a permissão de exportar contatos e a de ver todos os contatos, além de Campanhas > Total.
 - **Detalhes** abre o mesmo card que aparece na linha do tempo do contato. O card tem as abas **Detalhes** e **Histórico**.
 
 ## 9. Reenviar {#reenviar}
