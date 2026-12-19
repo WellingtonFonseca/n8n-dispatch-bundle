@@ -3,6 +3,7 @@
 Um bloco por dia, do mais novo para o mais antigo. Formato fixo: `## AAAA-MM-DD` e uma linha `- ` por mudança (a tela do plugin lê este arquivo).
 
 ## 2026-12-19
+<!-- v0.37.0 -->
 - Tela Disparos: novo botão Exportar, ao lado de Filtrar. Baixa em CSV (até 50.000 linhas) ou Excel (até 5.000) os disparos dos filtros aplicados, todas as páginas, com o ID do contato e os campos do contato que você escolher. Precisa da permissão de exportar contatos e de ver todos os contatos
 
 ## 2026-12-18
