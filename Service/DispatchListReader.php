@@ -98,9 +98,6 @@ class DispatchListReader
     /** True after exportChunks() when the status filter hit STATUS_SCAN_LIMIT: the file is cut at that many rows. */
     public bool $exportScanCapped = false;
 
-    /** Contact columns the export always carries (when the instance has the field), before the ones the user picks. */
-    public const EXPORT_DEFAULT_FIELDS = ['phone', 'enro_academic_record'];
-
     /**
      * The published contact fields the export picker offers (and the only aliases an export may select).
      *

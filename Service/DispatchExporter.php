@@ -39,7 +39,7 @@ class DispatchExporter
         $t = fn (string $key): string => $this->translator->trans('mautic.n8ndispatch.dispatch.column.'.$key);
 
         return array_merge(
-            [$t('date'), $t('callback'), $t('step_status'), $t('type'), $t('campaign'), $t('template'), $t('error'), $t('contact_id'), $t('name'), $t('email')],
+            [$t('date'), $t('callback'), $t('step_status'), $t('type'), $t('campaign'), $t('template'), $t('error'), $t('contact_id')],
             array_values($labels),
         );
     }
@@ -63,8 +63,6 @@ class DispatchExporter
             $item['templateName'],
             $this->errorText($item, $callbacks),
             (string) $item['contactId'],
-            $item['contactName'],
-            $item['contactEmail'],
         ];
 
         foreach ($aliases as $alias) {

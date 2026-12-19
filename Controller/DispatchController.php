@@ -87,8 +87,8 @@ class DispatchController extends CommonController
     }
 
     /**
-     * "Exportar": the rows the filters of the screen match (all pages) as CSV or Excel, with the contact fields (the defaults
-     * that exist in this instance plus the ones picked, ?fields=a,b). Same permission as the screen.
+     * "Exportar": the rows the filters of the screen match (all pages) as CSV or Excel, with the contact fields picked (?fields=a,b).
+     * Same permission as the screen.
      */
     public function exportAction(Request $request, DispatchListReader $reader, DispatchExporter $exporter, CoreParametersHelper $params, TranslatorInterface $translator): Response
     {
@@ -105,7 +105,7 @@ class DispatchController extends CommonController
         $filters = DispatchFilters::fromQuery($request->query->all(), $zone, LocaleConventions::dateFormat($translator->getLocale(), 'date'));
         $fields  = $reader->contactFields();
         $picked  = array_filter(array_map('trim', explode(',', (string) $request->query->get('fields', ''))), static fn (string $alias): bool => isset($fields[$alias]));
-        $aliases = array_values(array_unique(array_merge(array_filter(DispatchListReader::EXPORT_DEFAULT_FIELDS, static fn (string $alias): bool => isset($fields[$alias])), $picked)));
+        $aliases = array_values(array_unique($picked));
         $header  = $exporter->header(array_combine($aliases, array_map(static fn (string $alias): string => $fields[$alias], $aliases)));
         $xlsx    = 'xlsx' === $request->query->get('format');
         $cap     = $xlsx ? DispatchExporter::XLSX_MAX_ROWS : DispatchExporter::CSV_MAX_ROWS;
